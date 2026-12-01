@@ -124,6 +124,12 @@ SETTINGS = (
         KIND_BOOL,
     ),
     Setting(
+        'status_changes', _('Status changes without approval'),
+        _('Edits that change only the status of an object (planned to active and so on) apply at once. '
+          'Off: they need approval like any other edit.'),
+        KIND_BOOL,
+    ),
+    Setting(
         'webhook_message', _('Webhook message'),
         _('The text webhooks get as {{ data.message }}, in Jinja2. Variables: by, by_email, title, action, '
           'object_type, object, comment, link, id, status, reason, submitted_by, submitted_by_email, '

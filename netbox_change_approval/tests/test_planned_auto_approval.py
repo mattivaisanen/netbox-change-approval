@@ -92,6 +92,9 @@ class PlannedAutoApprovalTests(TestCase):
         self.assertEqual(change_request.approving_rule, 'planned sites')
 
     def test_planned_to_active_needs_approval(self):
+        from .. import plugin_settings
+
+        plugin_settings.save('status_changes', False)  # on, a status-only edit skips approval
         site = Site.objects.create(name='S1', slug='s1', status='planned')
         site.status = 'active'
 

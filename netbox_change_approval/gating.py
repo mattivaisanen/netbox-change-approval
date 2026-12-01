@@ -106,7 +106,8 @@ def gate(instance, action, request):
 def _gate(instance, action, request):
     """
     Returns None if the write should proceed exactly as given: bypass granted, a
-    true no-op update, we're already inside ChangeRequest.apply(), an
+    true no-op update, an update that only changes the status (see
+    _status_only), we're already inside ChangeRequest.apply(), an
     auto-approval rule matched (the request is logged as applied and the write
     already in flight is the approved one), or — for CREATE
     specifically, even when *not* auto-approved — see "CREATE is different"
@@ -185,6 +186,8 @@ def _gate(instance, action, request):
         diff = serialization.snapshot_update(old_instance, instance)
         if not diff:
             return None  # nothing actually changed — let the no-op save through
+        if _status_only(diff):
+            return None  # a status change (planned -> active, ...) needs no approval
     elif action == ActionChoices.DELETE:  # what is being removed, for the record
         diff = serialization.snapshot_delete(instance)
     else:  # CREATE: the requested state
@@ -259,6 +262,15 @@ def _gate(instance, action, request):
 
     change_request.save()
     return change_request
+
+
+def _status_only(diff):
+    """Whether an update changes nothing but the object's status, and the
+    "Status changes without approval" switch is on (features.py). These apply
+    at once; NetBox's own change log still records them."""
+    from . import features
+
+    return set(diff) == {'status'} and features.on(features.STATUS_CHANGES)
 
 
 def _refuse_without_reason(action):
