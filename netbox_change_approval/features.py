@@ -18,6 +18,9 @@ actions; data it made before stays as it is:
   Event Rules (webhooks, scripts) still run.
 - widget_drawings: the Pending Approvals widget shows only its line of text
   when nothing is waiting, without the drawing.
+- status_changes: edits that only change an object's status (planned ->
+  active, active -> decommissioning, ...) need approval like any other edit.
+  On, they apply at once (gating._status_only).
 """
 from .plugin_settings import get_setting
 
@@ -27,8 +30,9 @@ COMMENTS = 'comments'
 STAND_INS = 'stand_ins'
 NOTIFICATIONS = 'notifications'
 WIDGET_DRAWINGS = 'widget_drawings'
+STATUS_CHANGES = 'status_changes'
 
-ALL = (SCHEDULED_APPROVALS, SEND_BACK, COMMENTS, STAND_INS, NOTIFICATIONS, WIDGET_DRAWINGS)
+ALL = (SCHEDULED_APPROVALS, SEND_BACK, COMMENTS, STAND_INS, NOTIFICATIONS, WIDGET_DRAWINGS, STATUS_CHANGES)
 
 
 def on(key):

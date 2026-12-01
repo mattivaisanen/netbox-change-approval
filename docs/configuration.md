@@ -18,6 +18,7 @@ NetBox `configuration.py`.
 | `stand_ins` | bool | `True` | Away / Stand-in page: an away approver's stand-in decides for them. `False` closes the page and stand-ins stop deciding. |
 | `notifications` | bool | `True` | NetBox notifications (the bell) from this plugin. `False` sends none; Event Rules (webhooks) still run. |
 | `widget_drawings` | bool | `True` | The animated drawing in the Pending Approvals widget when nothing is waiting. `False` shows only the line of text. |
+| `status_changes` | bool | `True` | Edits that change only an object's status (for example planned to active) apply at once without approval. NetBox's change log still records them. Edits that change the status together with other fields, and status changes on an object with a pending request, still go through approval. `False` makes status changes need approval too. |
 | `netbox_url` | str | `''` | NetBox's address as users reach it, e.g. `https://netbox.example.com`. Puts full links (`link`) in webhook data; see [webhooks.md](webhooks.md). Only in `configuration.py`. |
 | `webhook_message` | str | see below | Jinja2 template of the webhook `message` text, also editable on the Settings page. See [webhooks.md](webhooks.md#changing-the-message). |
 

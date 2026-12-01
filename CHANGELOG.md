@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.6 (2026-12-01)
+
+### New features
+- Edits that change only an object's status (for example planned to
+  active, or active to decommissioning) now apply at once without
+  approval. NetBox's change log still records them. Edits that change
+  other fields as well still need approval, and so does a status change
+  on an object that already has a pending request. Turn off **Status
+  changes without approval** on Change Approval → Settings (or set
+  `status_changes` to `False`) to have status changes approved as before.
+
 ## 0.5.5 (2026-11-21)
 
 ### New features

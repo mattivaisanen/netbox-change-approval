@@ -326,10 +326,20 @@ For an **update**, "Approve automatically" and "Skip approval" rules must
 match both the object as it is now *and* the new values. That's what keeps
 an object from being moved out of a rule's scope without approval.
 
+**Status changes.** By default, an edit that changes only an object's
+status (planned to active, active to decommissioning, ...) applies at once,
+whatever the rules say. NetBox's change log still records it. An edit that
+also changes other fields goes through the rules as usual, and so does a
+status change on an object that already has a pending request. Turn off
+**Status changes without approval** on the Settings page to have status
+changes approved like any other edit.
+
 **Example: create and edit "planned" devices freely, but approve going
 live.** Object type **DCIM > Device**, constraint `{"status": "planned"}`,
 action **Any**, outcome **Approve automatically**. Creating or editing a
-planned device goes through; changing it to active needs approval. (Not every
+planned device goes through; changing it to active needs approval, as long
+as **Status changes without approval** is off on the Settings page (it is on
+by default, which lets a change of only the status through). (Not every
 model has a `planned` status, e.g. Prefix and VLAN don't, so add one rule per
 model.) With action **Any**, deleting a planned device also goes through; use
 two rules (Create and Update) if deletes should still be approved.

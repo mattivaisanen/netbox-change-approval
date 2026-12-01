@@ -135,3 +135,57 @@ class FeatureSwitchTests(TestCase):
         self.assertIn('nbca-idle', html)
         self.assertNotIn('<svg', html.split('nbca-idle">', 1)[1])
         self.assertTrue(any(line in html for line in REQUESTER_IDLE_LINES))
+
+
+class StatusChangeTests(TestCase):
+    """Edits that change only the status skip approval (features.STATUS_CHANGES)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from dcim.models import Site
+
+        Group.objects.get_or_create(name='Change Approvers')
+        cls.submitter = User.objects.create(username='submitter')
+        cls.site_model = Site
+
+    def _site(self):
+        site = self.site_model.objects.create(name='S1', slug='s1', status='planned')
+        return self.site_model.objects.get(pk=site.pk)
+
+    def test_status_only_applies_at_once(self):
+        site = self._site()
+        site.status = 'active'
+        self.assertIsNone(gating.gate(site, ActionChoices.UPDATE, fake_request(self.submitter)))
+        self.assertFalse(ChangeRequest.objects.exists())
+
+    def test_status_with_other_fields_needs_approval(self):
+        site = self._site()
+        site.status = 'active'
+        site.description = 'live'
+        change_request = gating.gate(site, ActionChoices.UPDATE, fake_request(self.submitter))
+        self.assertEqual(change_request.status, StatusChoices.PENDING)
+
+    def test_status_change_needs_approval_when_off(self):
+        plugin_settings.save(features.STATUS_CHANGES, False)
+        site = self._site()
+        site.status = 'active'
+        change_request = gating.gate(site, ActionChoices.UPDATE, fake_request(self.submitter))
+        self.assertEqual(change_request.status, StatusChoices.PENDING)
+
+    def test_status_only_through_edit_form(self):
+        """NetBox's own edit form, as a user without bypass permission."""
+        from core.models import ObjectType
+        from users.models import ObjectPermission
+
+        perm = ObjectPermission.objects.create(name='sites', actions=['view', 'change'])
+        perm.object_types.set([ObjectType.objects.get_for_model(self.site_model)])
+        perm.users.set([self.submitter])
+        site = self._site()
+        self.client.force_login(self.submitter)
+        response = self.client.post(reverse('dcim:site_edit', kwargs={'pk': site.pk}), {
+            'name': 'S1', 'slug': 's1', 'status': 'active', '_update': '',
+        })
+        self.assertEqual(response.status_code, 302)
+        site.refresh_from_db()
+        self.assertEqual(site.status, 'active')
+        self.assertFalse(ChangeRequest.objects.exists())
