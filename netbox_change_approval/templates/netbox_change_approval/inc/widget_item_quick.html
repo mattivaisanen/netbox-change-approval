@@ -3,6 +3,19 @@
 {% with count=item.members|length %}
 <tr class="collapse nbca-quick" id="nbca-wq-{{ item.lead.pk }}">
   <td colspan="4">
+    {# The full comment or reason, which the row itself has to cut short. #}
+    {% with cr=item.lead %}
+    {% if cr.status == 'pending' %}
+      {% if cr.reason %}
+        <div class="mb-2 small text-break"><span class="text-muted">{% trans "Reason" %}:</span> {{ cr.reason }}</div>
+      {% endif %}
+    {% elif cr.decision_comment %}
+      <div class="mb-2 small text-break">
+        <span class="text-muted">{% trans "Comment" %}{% if cr.status != 'expired' %} ({{ cr.decided_by_label|default:_("An approver") }}){% endif %}:</span>
+        {{ cr.decision_comment|linebreaksbr }}
+      </div>
+    {% endif %}
+    {% endwith %}
     {% for member in item.members %}
       <div class="{% if not forloop.last %}mb-2{% endif %}">
         {% if count > 1 %}

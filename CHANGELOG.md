@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.7 (2026-12-01)
+
+### Improvements
+- The Pending Approvals widget gives the comment column much more room,
+  so an approver's comment (or the submitter's name) is no longer cut
+  off after a few words.
+- Opening a widget row now shows the full comment, or the reason typed
+  with a pending change, above the field changes.
+
 ## 0.5.6 (2026-12-01)
 
 ### New features
