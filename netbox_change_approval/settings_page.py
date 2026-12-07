@@ -13,7 +13,7 @@ from django.views.generic import View
 from utilities.views import ConditionalLoginRequiredMixin
 
 from . import plugin_settings
-from .plugin_settings import KIND_BOOL, KIND_CHOICE, KIND_DAYS, KIND_GROUP, KIND_TEMPLATE
+from .plugin_settings import KIND_BOOL, KIND_CHOICE, KIND_DAYS, KIND_GROUP, KIND_NUMBER, KIND_TEMPLATE
 
 
 def _field(setting):
@@ -24,7 +24,7 @@ def _field(setting):
             queryset=Group.objects.order_by('name'), to_field_name='name', required=False,
             label=setting.label, help_text=setting.help_text,
         )
-    if setting.kind == KIND_DAYS:
+    if setting.kind in (KIND_DAYS, KIND_NUMBER):
         return forms.IntegerField(
             min_value=0, required=False, label=setting.label, help_text=setting.help_text,
         )
@@ -54,7 +54,7 @@ def _stored(setting, cleaned):
     """The form value as it is stored (JSON) and used: a group by its name."""
     if setting.kind == KIND_GROUP:
         return cleaned.name if cleaned is not None else None
-    if setting.kind == KIND_DAYS:
+    if setting.kind in (KIND_DAYS, KIND_NUMBER):
         return cleaned or None
     if setting.kind == KIND_TEMPLATE:
         return setting.normalize(cleaned)
@@ -80,7 +80,7 @@ def _display(setting, value):
     value = setting.normalize(value)
     if setting.kind == KIND_BOOL:
         return _('On') if value else _('Off')
-    if setting.kind == KIND_DAYS:
+    if setting.kind in (KIND_DAYS, KIND_NUMBER):
         return str(value) if value else _('Never')
     if setting.kind == KIND_CHOICE:
         return str(dict(setting.choices).get(value, value))

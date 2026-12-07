@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.9 (2026-12-07)
+
+### New features
+- Approving or rejecting many changes at once (20 or more by default) now
+  runs as a NetBox background job instead of in the browser, so a big bulk
+  batch can't time out or slow NetBox down. The request page shows the
+  job's progress, hides the decision buttons while it runs and reloads
+  when it is done. Each request or bulk batch is still all or nothing, and
+  if one can't be applied the page says why. The job and its log are under
+  Operations → Jobs, and NetBox notifies the approver when it finishes.
+- New setting **Background jobs** (`background_threshold`) on Change
+  Approval → Settings: how many changes make a decision run in the
+  background. Empty turns it off.
+
+### Improvements
+- `manage.py prepare_uninstall` also cancels queued background approvals
+  and rejections.
+
 ## 0.5.8 (2026-12-07)
 
 ### Bug fixes

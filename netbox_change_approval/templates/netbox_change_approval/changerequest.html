@@ -21,7 +21,7 @@
 
 {% block control-buttons %}
   {# Only what you can do with this request: no generic Edit/Delete/Bookmark/Subscribe. #}
-  {% if can_decide and object.status == 'pending' %}
+  {% if can_decide and object.status == 'pending' and not decision_job_active %}
     {% if not conflict_labels and not object_missing and not has_approved and not object.scheduled_for %}
     <a data-nbca-modal href="{% url 'plugins:netbox_change_approval:changerequest_approve' pk=object.pk %}" class="btn btn-success">
       <i class="mdi mdi-check"></i> {% trans "Approve" %}
@@ -41,7 +41,7 @@
       <i class="mdi mdi-pencil"></i> {% trans "Update request" %}
     </a>
   {% endif %}
-  {% if can_retract %}
+  {% if can_retract and not decision_job_active %}
     <a data-nbca-modal href="{% url 'plugins:netbox_change_approval:changerequest_retract' pk=object.pk %}" class="btn btn-secondary">
       <i class="mdi mdi-undo"></i> {% trans "Retract" %}
     </a>
@@ -79,6 +79,7 @@
   {% endif %}
 </div>
 {% endif %}
+{% include 'netbox_change_approval/inc/decision_job.html' %}
 {% if object.status == 'pending' and object.scheduled_for %}
 <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
   <div>
@@ -173,7 +174,7 @@
     <div class="card">
       <h2 class="card-header d-flex align-items-center">
         <span class="flex-grow-1">{% trans "Reviews" %}</span>
-        {% if can_decide and object.status == 'pending' %}
+        {% if can_decide and object.status == 'pending' and not decision_job_active %}
         <div class="dropdown">
           <button class="btn btn-sm btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="mdi mdi-plus"></i> {% trans "Add a Review" %}

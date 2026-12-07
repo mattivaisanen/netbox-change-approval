@@ -1,6 +1,5 @@
 from django.contrib import messages
 from django.core.exceptions import FieldDoesNotExist, ValidationError
-from django.db import transaction
 from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -8,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
 from django.views.generic import View
 
@@ -18,7 +18,7 @@ from utilities.forms.forms import ConfirmationForm
 from utilities.htmx import htmx_partial
 from utilities.views import ConditionalLoginRequiredMixin, register_model_view
 
-from . import absence, amend, approvals, changesets, features, components, reviews, filtersets, forms, inbox, notifications, permissions, placement, revision, serialization, tables
+from . import absence, amend, approvals, background, changesets, features, components, reviews, filtersets, forms, inbox, notifications, permissions, placement, revision, serialization, tables
 from .exceptions import AlreadyDecided, ChangeConflict, CreatedObjectInUse
 from .rule_access import RuleReadMixin, RuleWriteMixin
 from .object_actions import BulkApprove, BulkReject
@@ -426,6 +426,9 @@ class ChangeRequestView(_AnyLoggedInUserCanView, generic.ObjectView):
                 and hasattr(row.get('value'), 'get_absolute_url')
             ],
             'batch_siblings': batch_siblings,
+            'decision_job': (decision_job := background.job_for(instance)),
+            'decision_job_active': background.is_active(decision_job),
+            'decision_job_problem': background.problem(instance, decision_job),
             'can_decide': _can_decide(request.user, instance),
             'has_approved': instance.has_approved(request.user),
             'approvals_so_far': approvals.approvers_so_far(instance),
@@ -494,10 +497,7 @@ def _close_all(request, targets, method, *args):
     return True
 
 
-def removal_order(targets):
-    """Requests in the order their new objects can be removed: newest first,
-    so a device created in a new rack goes before the rack."""
-    return sorted(targets, key=lambda cr: cr.pk or 0, reverse=True)
+removal_order = background.removal_order
 
 
 def _default_return_url():
@@ -565,11 +565,30 @@ class _ChangeRequestDecisionView(_PopupRedirectMixin, ConditionalLoginRequiredMi
     def _not_open(self, request):
         """Already decided or withdrawn (perhaps by someone else a moment
         ago): say so instead of a bare 404."""
-        if self.change_request.status == StatusChoices.PENDING:
-            return None
-        messages.warning(request, _('Request #%(pk)s is already %(status)s; nothing changed.') % {
-            'pk': self.change_request.pk, 'status': self.change_request.get_status_display().lower(),
-        })
+        if self.change_request.status != StatusChoices.PENDING:
+            messages.warning(request, _('Request #%(pk)s is already %(status)s; nothing changed.') % {
+                'pk': self.change_request.pk, 'status': self.change_request.get_status_display().lower(),
+            })
+            return redirect(self.change_request.get_absolute_url())
+        if background.is_busy(self.change_request):
+            messages.info(request, _('This request is being decided in the background. Wait for it to finish.'))
+            return redirect(self.change_request.get_absolute_url())
+        return None
+
+    def _start_job(self, request, targets, decision, **kwargs):
+        """Hand a big decision to the background worker (background.py) and
+        show its progress on the request page."""
+        try:
+            background.start([targets], decision, request.user, **kwargs)
+        except background.Busy as e:
+            messages.info(request, str(e))
+        else:
+            text = (
+                _('Approving %(count)d changes in the background. This page updates when it is done.')
+                if decision == background.APPROVE else
+                _('Rejecting %(count)d changes in the background. This page updates when it is done.')
+            )
+            messages.info(request, text % {'count': len(targets)})
         return redirect(self.change_request.get_absolute_url())
 
     def check_permission(self, request):
@@ -628,6 +647,8 @@ class ChangeRequestApproveView(_ChangeRequestDecisionView):
         if apply_at is not None and timezone.is_naive(apply_at):
             apply_at = timezone.make_aware(apply_at)
         targets = _batch_targets(self.change_request)
+        if background.use_for(len(targets)):
+            return self._start_job(request, targets, background.APPROVE, apply_at=apply_at)
         try:
             # All-or-nothing for a batch: one conflict or validation failure
             # rolls back every change already applied in this batch (and the
@@ -710,6 +731,8 @@ class ChangeRequestRejectView(_ChangeRequestDecisionView):
             })
 
         targets = _batch_targets(self.change_request)
+        if background.use_for(len(targets)):
+            return self._start_job(request, targets, background.REJECT, comment=form.cleaned_data['comment'])
         if not _close_all(request, targets, 'reject', form.cleaned_data['comment']):
             return redirect(self.change_request.get_absolute_url())
         messages.success(request, _('Rejected %(count)d change(s).') % {'count': len(targets)})
@@ -1052,30 +1075,34 @@ class _BulkDecisionView(_PopupRedirectMixin, ConditionalLoginRequiredMixin, View
                 'return_url': return_url,
             })
 
-        done, recorded, failed = 0, 0, []
-        for group in self._groups(selected):
-            if self.decision == 'reject':
-                try:
-                    with transaction.atomic():
-                        for change_request in removal_order(group):
-                            change_request.reject(request.user, form.cleaned_data['comment'])
-                except (AlreadyDecided, CreatedObjectInUse) as e:
-                    failed.append(f'#{group[0].pk}: {e}')
-                    continue
-                done += len(group)
-                continue
+        groups = self._groups(selected)
+        # Requests a background job is deciding already are left alone.
+        busy = background.busy_pks(cr.pk for group in groups for cr in group)
+        if busy:
+            groups = [group for group in groups if not any(cr.pk in busy for cr in group)]
+            messages.info(request, _('Skipped %(count)d change(s) being decided in the background already.') % {
+                'count': len(busy),
+            })
+        comment = form.cleaned_data['comment'] if form is not None else ''
+        count = sum(len(group) for group in groups)
+        if groups and background.use_for(count):
             try:
-                result = approvals.approve(group, request.user)
-                if result.applied:
-                    done += len(group)
-                else:
-                    recorded += len(group)
-            except approvals.AlreadyDecided as e:
-                failed.append(f'#{group[0].pk}: {e}')
-            except ChangeConflict as e:
-                failed.append(f'#{group[0].pk}: {e}')
-            except (ValidationError, FieldDoesNotExist) as e:
-                failed.append(f"#{group[0].pk}: {'; '.join(getattr(e, 'messages', [str(e)]))}")
+                job = background.start(groups, self.decision, request.user, comment=comment)
+            except background.Busy as e:
+                messages.info(request, str(e))
+                return redirect(return_url)
+            text = (
+                _('Approving %(count)d changes in the background. Progress: <a href="%(url)s">job #%(job)s</a>.')
+                if self.decision == 'approve' else
+                _('Rejecting %(count)d changes in the background. Progress: <a href="%(url)s">job #%(job)s</a>.')
+            )
+            messages.info(request, mark_safe(text % {
+                'count': count, 'url': job.get_absolute_url(), 'job': job.pk,
+            }))
+            return redirect(return_url)
+
+        outcome = background.decide(groups, self.decision, request.user, comment=comment)
+        done, recorded, failed = outcome.done, outcome.recorded, outcome.failed
 
         if self.decision == 'reject':
             messages.success(request, _('Rejected %(count)d change(s).') % {'count': done})

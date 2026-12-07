@@ -204,6 +204,19 @@ conflict or validation error means none of the batch is applied.
 You can only approve/reject requests routed to a group you belong to (or any
 request, if you're a superuser).
 
+**Big decisions run in the background.** Approving or rejecting 20 or more
+changes at once (a big bulk edit, or many requests ticked on the Approvals
+list) is handed to NetBox's background worker instead of running in your
+browser, so it can't time out or slow NetBox down. The request page shows
+the job while it waits and runs, hides the decision buttons meanwhile, and
+reloads itself when the job is done. Each request or bulk batch is still
+all or nothing: if one change in a batch can't be applied, none of that
+batch is, and the page says why. The job is listed under **Operations →
+Jobs** with a log of what it did, and NetBox notifies you when it finishes.
+Change the size (or turn it off) with **Background jobs** on Change Approval
+→ Settings. NetBox's background worker must be running, as it must for
+scripts and webhooks.
+
 **Who can see which requests:** every logged-in user has the **Approval
 Inbox** (your own submissions) and **All Change Requests**. A request shows the
 object's field values, so it follows NetBox's own view permissions: you see

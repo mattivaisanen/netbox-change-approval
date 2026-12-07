@@ -19,6 +19,7 @@ NetBox `configuration.py`.
 | `notifications` | bool | `True` | NetBox notifications (the bell) from this plugin. `False` sends none; Event Rules (webhooks) still run. |
 | `widget_drawings` | bool | `True` | The animated drawing in the Pending Approvals widget when nothing is waiting. `False` shows only the line of text. |
 | `status_changes` | bool | `True` | Edits that change only an object's status (for example planned to active) apply at once without approval. NetBox's change log still records them. Edits that change the status together with other fields, and status changes on an object with a pending request, still go through approval. `False` makes status changes need approval too. |
+| `background_threshold` | int or None | `20` | Approving or rejecting at least this many changes at once runs as a NetBox background job, so a big decision can't time out. `1` runs every decision in the background; `None` or `0` never. Also on the Settings page. |
 | `netbox_url` | str | `''` | NetBox's address as users reach it, e.g. `https://netbox.example.com`. Puts full links (`link`) in webhook data; see [webhooks.md](webhooks.md). Only in `configuration.py`. |
 | `webhook_message` | str | see below | Jinja2 template of the webhook `message` text, also editable on the Settings page. See [webhooks.md](webhooks.md#changing-the-message). |
 

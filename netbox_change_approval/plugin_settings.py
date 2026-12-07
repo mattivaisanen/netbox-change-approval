@@ -32,6 +32,7 @@ _MEMO_ATTR = '_change_approval_settings'
 
 KIND_GROUP = 'group'
 KIND_DAYS = 'days'
+KIND_NUMBER = 'number'
 KIND_CHOICE = 'choice'
 KIND_BOOL = 'bool'
 KIND_TEMPLATE = 'template'
@@ -50,7 +51,7 @@ class Setting:
         (e.g. 0 and None both mean "never expire")."""
         if self.kind == KIND_BOOL:
             return value is not False
-        if self.kind == KIND_DAYS:
+        if self.kind in (KIND_DAYS, KIND_NUMBER):
             try:
                 return int(value) if value else None
             except (TypeError, ValueError):
@@ -128,6 +129,12 @@ SETTINGS = (
         _('Edits that change only the status of an object (planned to active and so on) apply at once. '
           'Off: they need approval like any other edit.'),
         KIND_BOOL,
+    ),
+    Setting(
+        'background_threshold', _('Background jobs'),
+        _('Approving or rejecting at least this many changes at once runs as a NetBox background job, '
+          'so a big decision cannot time out. 1: always. Empty: never.'),
+        KIND_NUMBER,
     ),
     Setting(
         'webhook_message', _('Webhook message'),
