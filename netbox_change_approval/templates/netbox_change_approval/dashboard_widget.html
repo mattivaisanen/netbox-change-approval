@@ -17,8 +17,8 @@
 </style>
 {% include 'netbox_change_approval/inc/quick_toggle.html' %}
 <table class="table table-sm table-hover mb-0 align-middle nbca-widget">
-  {# Fixed widths: opening a quick view must not move the other columns.
-     The title gets 40%; the comment (or submitter) column takes the rest. #}
+  {# Fixed widths: opening a quick view must not move the other columns. #}
+  {# The title gets 40%; the comment (or submitter) column takes the rest. #}
   <colgroup><col style="width: 40%;"><col><col style="width: 7rem;"><col style="width: 11rem;"></colgroup>
   <tbody>
     {% for item in sent_back %}{% with cr=item.lead %}

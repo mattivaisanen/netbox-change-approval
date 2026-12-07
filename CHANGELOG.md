@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.8 (2026-12-07)
+
+### Bug fixes
+- The Pending Approvals widget no longer shows a stray line of template
+  text ("Fixed widths: opening a quick view ...") above its rows.
+
 ## 0.5.7 (2026-12-01)
 
 ### Improvements
