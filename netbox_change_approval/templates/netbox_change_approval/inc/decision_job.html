@@ -1,0 +1,34 @@
+{% load i18n %}
+{# A background job deciding this request (background.py): its progress, or why it left the request as it was. #}
+{% if decision_job_active %}
+<div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2" role="status" data-nbca-decision-job>
+  <div>
+    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+    {% with count=decision_job.data.count|default:1 %}
+      {% if decision_job.data.decision == 'reject' %}
+        {% blocktrans %}Rejecting {{ count }} change(s) in the background.{% endblocktrans %}
+      {% else %}
+        {% blocktrans %}Approving {{ count }} change(s) in the background.{% endblocktrans %}
+      {% endif %}
+    {% endwith %}
+    {% if decision_job.status == 'running' %}{% trans "Running." %}{% else %}{% trans "Waiting for the background worker." %}{% endif %}
+    {% trans "This page reloads when it is done." %}
+  </div>
+  <a href="{{ decision_job.get_absolute_url }}" class="btn btn-sm btn-outline-secondary">{% blocktrans with pk=decision_job.pk %}Job #{{ pk }}{% endblocktrans %}</a>
+</div>
+<script>
+  // Check again shortly; the alert goes away once the job has finished.
+  setTimeout(function () { window.location.reload(); }, 4000);
+</script>
+{% elif decision_job_problem %}
+<div class="alert alert-danger" role="alert">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div>
+      <i class="mdi mdi-alert"></i>
+      {% if decision_job.data.decision == 'reject' %}{% trans "The background rejection did not go through. Nothing in this request was changed." %}{% else %}{% trans "The background approval did not go through. Nothing in this request was changed." %}{% endif %}
+    </div>
+    <a href="{{ decision_job.get_absolute_url }}" class="btn btn-sm btn-outline-secondary">{% blocktrans with pk=decision_job.pk %}Job #{{ pk }}{% endblocktrans %}</a>
+  </div>
+  <ul class="mb-0 mt-1 small">{% for line in decision_job_problem|slice:":10" %}<li>{{ line }}</li>{% endfor %}</ul>
+</div>
+{% endif %}

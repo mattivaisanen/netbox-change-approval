@@ -505,6 +505,12 @@ class ChangeRequest(KeepsUserNames, NetBoxModel):
     scheduled_by_name = _username_field()
     scheduled_by_label = UserLabel()
 
+    # The NetBox background job (core Job pk) that last decided, or is
+    # deciding, this request (background.py). A plain number, not a foreign
+    # key: NetBox may prune old jobs, and NetBox's job table must never point
+    # back at this plugin, so removing the plugin leaves nothing dangling.
+    decision_job_id = models.PositiveBigIntegerField(null=True, blank=True, editable=False)
+
     # Copied from the matching rule at submission (and again on resubmission),
     # so editing a rule later doesn't change requests already waiting.
     required_approvals = models.PositiveSmallIntegerField(

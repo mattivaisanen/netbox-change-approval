@@ -102,7 +102,8 @@ def _is_ours(event_type):
 
 def _queued_jobs():
     """This plugin's background jobs still waiting to run (expiry, scheduled
-    apply). Left queued, the worker would try to run code that is gone."""
+    apply, big approvals and rejections). Left queued, the worker would try to
+    run code that is gone."""
     from core.choices import JobStatusChoices
     from core.models import Job
     from netbox.registry import registry
@@ -111,8 +112,10 @@ def _queued_jobs():
         getattr(job_class, 'name', None) for job_class in registry.get('system_jobs', {})
         if job_class.__module__.startswith(f'{APP_LABEL}.')
     } - {None}
+    from ...background import JOB_NAME_PREFIX
+
     return list(Job.objects.filter(
-        Q(object_type__app_label=APP_LABEL) | Q(name__in=names),
+        Q(object_type__app_label=APP_LABEL) | Q(name__in=names) | Q(name__startswith=JOB_NAME_PREFIX),
         status__in=JobStatusChoices.ENQUEUED_STATE_CHOICES,
     ))
 

@@ -14,7 +14,7 @@ class NetBoxChangeApprovalConfig(PluginConfig):
         'Require approval-group sign-off on changes to NetBox objects before they take '
         'effect, with auto-approval rules and a bypass permission for trusted users.'
     )
-    version = '0.5.8'
+    version = '0.5.9'
     author = 'Matti'
     base_url = 'change-approval'
     # Only NetBox 4.7 is tested. Older releases lack hooks this plugin uses
@@ -55,6 +55,9 @@ class NetBoxChangeApprovalConfig(PluginConfig):
         'widget_drawings': True,
         # Edits that change only an object's status skip approval.
         'status_changes': True,
+        # Approving or rejecting at least this many changes at once runs as
+        # a NetBox background job (background.py). None or 0: never.
+        'background_threshold': 20,
         # NetBox's address as users reach it (e.g. 'https://netbox.example.com'),
         # for full links in webhook data. Empty: links are paths only.
         'netbox_url': '',
@@ -79,6 +82,7 @@ class NetBoxChangeApprovalConfig(PluginConfig):
         from . import widgets  # noqa: F401  (runs @register_widget)
         from . import expiry  # noqa: F401  (registers the hourly expiry job)
         from . import scheduling  # noqa: F401  (registers the scheduled-apply job)
+        from . import background  # noqa: F401  (defines the decision job)
         from . import notifications
         from .bulk import patch_bulk_views
         from .discovery import wire_up_gated_models
