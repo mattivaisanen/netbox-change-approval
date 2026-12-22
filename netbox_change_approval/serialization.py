@@ -79,6 +79,8 @@ def _concrete_fields(model):
         f for f in model._meta.get_fields()
         if getattr(f, 'concrete', False) and not f.many_to_many and f.attname != pk_attname
         and not getattr(f, 'auto_now', False) and not getattr(f, 'auto_now_add', False)
+        # Worked out by the database (NetBox 4.8 has some): never ours to set.
+        and not getattr(f, 'generated', False)
     ]
 
 

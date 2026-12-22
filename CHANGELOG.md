@@ -26,6 +26,8 @@ Fixed:
 - Changing the interfaces or other parts of a new device that is scheduled
   cancels the schedule at once, and the submitter and approver are told when a
   schedule is dropped.
+- The Comment button on a request page is no longer cut off in a narrow
+  window.
 - A wrong number in the work sheet's address no longer gives a server error.
 - Updating a pending new object shows a confirmation again.
 - Problems with marking pending objects in lists and racks are written to
