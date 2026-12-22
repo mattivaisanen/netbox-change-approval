@@ -66,7 +66,7 @@ Fields your template can use as `{{ data.<field> }}`:
 | `link` | ✓ | ✓ | `https://netbox.example.com/plugins/change-approval/change-requests/12/` |
 | `action`, `status`, `revision` | ✓ | ✓ | `update`, `rejected`, `1` |
 | `object_type`, `object` | ✓ | `object_type`, `object_repr` | `dcim.device`, `sw1` |
-| `changes` | ✓ | `diff` | `[{"field": "Rack", "old": "R1", "new": "R2"}]` |
+| `changes` | ✓ | `diff` | `[{"field": "Rack", "old": "R1", "new": "R2"}]`; passwords and shared keys as `********` |
 | `submitted_by`, `by` | ✓ | `submitted_by`, `decided_by` | `{"username": "alice", "name": "Alice", "email": "alice@example.com"}` |
 | `comment` | ✓ | `decision_comment` | `wrong rack` |
 | `approver_group`, `approvers` | ✓ | `approver_group` | `Change Approvers` |
@@ -122,13 +122,13 @@ default:
 ```jinja
 You have a notification in NetBox:
 
-{% if by %}From: {{ by }}
+{% if by %}From: {{ by|e }}
 
-{% endif %}{{ title }}:
+{% endif %}{{ title|e }}:
 
-{{ action }} {{ object_type }} {{ object }}
+{{ action|e }} {{ object_type|e }} {{ object|e }}
 
-{% if comment %}Comment: {{ comment }}
+{% if comment %}Comment: {{ comment|e }}
 
 {% endif %}<p><a href="{{ link }}">Open in NetBox</a></p>
 ```
@@ -143,6 +143,10 @@ You have a notification in NetBox:
 | `id`, `status`, `reason` | `12`, `rejected`, `Move to rack R2` |
 | `submitted_by`, `submitted_by_email` | `Alice Admin`, `alice@example.com` |
 | `approver_group` | `Change Approvers` |
+
+`|e` escapes a value for HTML, so a comment such as `a < b` shows as typed.
+Use it in your own template when the message is shown as HTML (Outlook, Teams),
+and leave it out for plain text.
 
 A template with an error can't be saved; the page says what is wrong.
 

@@ -1,13 +1,13 @@
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
-from dcim.models import Device, DeviceRole, DeviceType, Manufacturer, Rack, Site
 from core.models import ObjectType
+from dcim.models import Device, DeviceRole, DeviceType, Manufacturer, Rack, Site
 from users.models import Group, ObjectPermission, User
 
 from .. import amend, revision
+from ..diff_display import _diff_rows
 from ..models import ChangeRequest
-from ..views import _diff_rows
 from ..widgets import ApprovalsWidget
 
 
@@ -78,8 +78,8 @@ class RevisedRequestDiffTests(TestCase):
     def test_fields_added_and_dropped_between_revisions(self):
         from django.contrib.contenttypes.models import ContentType
 
+        from ..diff_display import mark_revision_changes
         from ..models import ActionChoices
-        from ..views import mark_revision_changes
 
         def rows(action, previous_diff, diff):
             change_request = ChangeRequest(

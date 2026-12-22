@@ -4,7 +4,7 @@ ObjectCountsWidget pointed at ChangeRequest — those work (both are fully usabl
 against this plugin's models; confirmed live), but show every change request
 unfiltered and have no inline decide action, which is the whole reason someone
 would want this on their homepage in the first place: "approve right from
-there" (see README "Task 9"). This one scopes to "routed to me, still pending"
+there". This one scopes to "routed to me, still pending"
 and links straight to approve/reject.
 """
 import hashlib
@@ -12,6 +12,7 @@ import random
 
 from django.middleware.csrf import get_token
 from django.template.loader import render_to_string
+
 # Not gettext_lazy: DashboardWidget.__str__ returns `self.title` (derived from
 # default_title) directly, with no str() wrapper — Python's __str__ dunder
 # requires an actual str back, and a lazy proxy fails that with "__str__
@@ -26,7 +27,6 @@ from extras.dashboard.utils import register_widget
 from extras.dashboard.widgets import DashboardWidget
 
 from . import features, permissions
-
 
 # Shown when nothing waits on the user: a random drawing from
 # templates/netbox_change_approval/inc/idle/ and a random line, IDLE_LINES
@@ -211,7 +211,7 @@ class ApprovalsWidget(DashboardWidget):
             IDLE_LINES if is_approver else REQUESTER_IDLE_LINES,
         ))
         # Field changes for each row's quick view (the arrow), as in the inbox.
-        from .views import _diff_rows, mark_revision_changes, prefetch_display_names
+        from .diff_display import _diff_rows, mark_revision_changes, prefetch_display_names
 
         # Every member of each batch (its quick view lists them all), and each
         # lead (a separate instance when it heads a batch).

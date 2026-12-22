@@ -16,7 +16,7 @@ whatever the action.
 """
 from django.core.exceptions import FieldDoesNotExist
 
-from .models import ActionChoices, ChangeRequest, StatusChoices
+from .models import ChangeRequest, StatusChoices
 
 STYLE_BY_ACTION = 'by_action'
 STYLE_OUTLINE = 'outline'
@@ -57,7 +57,7 @@ def _display(model, key, value):
     if field is not None and not field.is_relation and getattr(field, 'choices', None):
         labels = {str(k): str(v) for k, v in field.flatchoices}
         return labels.get(str(value), str(value))
-    from .views import _resolve_display
+    from .diff_display import _resolve_display
 
     shown = _resolve_display(model, key, value)
     if isinstance(shown, (list, tuple)):
@@ -91,7 +91,7 @@ def column_changes(change_request, model, column_names):
 
 def change_summary(change_request, model):
     """One line listing every changed field, for the chip's tooltip."""
-    from .views import _field_label
+    from .diff_display import _field_label
 
     diff = change_request.diff if isinstance(change_request.diff, dict) else {}
     parts = []

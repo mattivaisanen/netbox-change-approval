@@ -39,7 +39,9 @@ class ChangeSetTests(TestCase):
         self.client.force_login(self.alice)
 
     def _start(self):
-        self.client.post(reverse('plugins:netbox_change_approval:changeset_list'), {'name': 'Install sw1', 'ticket': 'CHG-1'})
+        self.client.post(
+            reverse('plugins:netbox_change_approval:changeset_list'), {'name': 'Install sw1', 'ticket': 'CHG-1'}
+        )
         return ChangeSet.objects.get(name='Install sw1')
 
     def _edit_all(self):

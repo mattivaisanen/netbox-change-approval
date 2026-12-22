@@ -25,6 +25,7 @@ savepoint rolled back, so they persist exactly when the bulk action succeeds.
 Events queued for a rolled-back object (webhooks, event rules) are dropped too.
 The middleware replaces NetBox's "Updated N objects" message with a summary.
 """
+import logging
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
@@ -37,6 +38,7 @@ from .context import batch_collector, delete_scope_open
 from .discovery import is_gated_model
 from .exceptions import ChangeApprovalRequired
 
+logger = logging.getLogger('netbox_change_approval')
 
 #: True while an outer delete() is already isolated: a delete it triggers itself
 #: must not be isolated again, or the outer delete would carry on without it.
@@ -225,12 +227,19 @@ def _fold_add_remove(form, obj, name):
 
 
 def patch_bulk_views():
+    """Wrap NetBox's bulk edit and import. If NetBox no longer has a method, say
+    so in the log and leave that view alone: its form still asks our validator,
+    so a change needing approval is refused instead of queued."""
     from netbox.views.generic import BulkEditView, BulkImportView
 
-    if not getattr(BulkEditView.pre_save_operations, '_nbca_wrapped', False):
-        BulkEditView.pre_save_operations = _wrap_pre_save_operations(BulkEditView.pre_save_operations)
-
-    if not getattr(BulkEditView._update_objects, '_nbca_wrapped', False):
-        BulkEditView._update_objects = _wrap_update_objects(BulkEditView._update_objects)
-    if not getattr(BulkImportView._save_object, '_nbca_wrapped', False):
-        BulkImportView._save_object = _wrap_save_object(BulkImportView._save_object)
+    for view, name, wrap in (
+        # Without this one, bulk edit's "Add ..." and "Remove ..." fields aren't seen.
+        (BulkEditView, 'pre_save_operations', _wrap_pre_save_operations),
+        (BulkEditView, '_update_objects', _wrap_update_objects),
+        (BulkImportView, '_save_object', _wrap_save_object),
+    ):
+        original = getattr(view, name, None)
+        if original is None:
+            logger.error('NetBox has no %s.%s any more: bulk changes are not fully covered', view.__name__, name)
+        elif not getattr(original, '_nbca_wrapped', False):
+            setattr(view, name, wrap(original))

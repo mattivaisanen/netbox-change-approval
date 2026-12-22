@@ -19,8 +19,10 @@ that sends webhooks and runs scripts.
 import logging
 import uuid
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from .models import ChangeRequest, StatusChoices
 
@@ -72,8 +74,7 @@ def apply_scheduled(change_request):
                 # Only what was approved: a request changed after it was
                 # scheduled needs its approvals again.
                 if any(m.current_approvals().count() < m.required_approvals for m in locked):
-                    ChangeRequest.objects.filter(pk__in=[m.pk for m in locked]).update(scheduled_for=None)
-                    return None
+                    raise ValidationError(_('It was changed after it was scheduled, so it needs approval again.'))
                 for member in locked:
                     member.apply(user=user)
         return True
@@ -81,7 +82,7 @@ def apply_scheduled(change_request):
         logger.warning('Scheduled change request #%s could not be applied: %s', change_request.pk, error)
         # scheduled_by stays: the notification's "By" line names it.
         ChangeRequest.objects.filter(pk__in=[m.pk for m in members]).update(scheduled_for=None)
-        notifications.schedule_failed(change_request, user, str(error))
+        notifications.schedule_failed(change_request, user, '; '.join(getattr(error, 'messages', [str(error)])))
         return False
 
 

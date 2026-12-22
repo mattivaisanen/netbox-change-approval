@@ -36,7 +36,9 @@ class BranchingTests(TestCase):
     def test_edit_inside_branch_is_not_gated(self):
         active_branch = ContextVar('active_branch', default=None)
         fake_module = mock.Mock(active_branch=active_branch)
-        with mock.patch.dict('sys.modules', {'netbox_branching': mock.Mock(), 'netbox_branching.contextvars': fake_module}):
+        with mock.patch.dict(
+            'sys.modules', {'netbox_branching': mock.Mock(), 'netbox_branching.contextvars': fake_module}
+        ):
             token = active_branch.set('some branch')
             try:
                 self.assertIsNone(gating.gate(self.obj, ActionChoices.UPDATE, fake_request(self.user)))

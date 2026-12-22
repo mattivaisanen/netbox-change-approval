@@ -1,10 +1,15 @@
+from django.utils.translation import gettext as _
+
+
 class ObjectLocked(Exception):
     """Raised when an object already has a pending ChangeRequest against it."""
     def __init__(self, change_request, message=None):
         self.change_request = change_request
         super().__init__(message or (
-            f'This object has a pending change (request #{change_request.pk}) '
-            f'awaiting approval — resolve it before making another change.'
+            _(
+                'This object has a pending change (request #%(pk)s) awaiting approval. '
+                'Resolve it before making another change.'
+            ) % {'pk': change_request.pk}
         ))
 
 
@@ -24,12 +29,12 @@ class ChangeConflict(Exception):
         self.fields = list(fields)
         self.missing = missing
         if missing:
-            message = f'{object_repr} no longer exists.'
+            message = _('%(object)s no longer exists.') % {'object': object_repr}
         else:
-            message = (
-                f'{object_repr} was changed after this request was submitted '
-                f'(fields: {", ".join(self.fields)}). Approving would overwrite those newer edits.'
-            )
+            message = _(
+                '%(object)s was changed after this request was submitted (fields: %(fields)s). '
+                'Approving would overwrite those newer edits.'
+            ) % {'object': object_repr, 'fields': ', '.join(self.fields)}
         super().__init__(message)
 
 
@@ -73,8 +78,9 @@ class CreatedObjectInUse(Exception):
         self.object_repr = object_repr
         self.dependents = list(dependents)
         names = ', '.join(str(d) for d in self.dependents[:5])
-        more = f' and {len(self.dependents) - 5} more' if len(self.dependents) > 5 else ''
-        super().__init__(
-            f"{object_repr} can't be removed because {names}{more} use(s) it. "
-            f'Reject or change those first, or decide them together.'
-        )
+        if len(self.dependents) > 5:
+            names = _('%(names)s and %(count)d more') % {'names': names, 'count': len(self.dependents) - 5}
+        super().__init__(_(
+            "%(object)s can't be removed because these use it or belong to it: %(names)s. "
+            'Decide, move or remove those first, or decide them together.'
+        ) % {'object': object_repr, 'names': names})

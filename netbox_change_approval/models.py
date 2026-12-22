@@ -2,8 +2,8 @@ import uuid
 
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
-from django.core.validators import MaxValueValidator, MinValueValidator
 from django.core.serializers.json import DjangoJSONEncoder
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.urls import reverse
 from django.utils import timezone
@@ -444,7 +444,7 @@ class ChangeRequest(KeepsUserNames, NetBoxModel):
         on_delete=models.SET_NULL,
         null=True,
         related_name='+',
-        help_text=_('Resolved at submission time from ApprovalRoutingRule / the default approver group.'),
+        help_text=_('Set when the change is submitted, from the matching approval rule.'),
     )
     approver_group_name = models.CharField(max_length=150, blank=True, editable=False)
 
@@ -559,7 +559,9 @@ class ChangeRequest(KeepsUserNames, NetBoxModel):
         if it was logged before rule names were recorded)."""
         if not self.auto_approved:
             return ''
-        return self.auto_approved_by_rule_name or (str(self.auto_approved_by_rule) if self.auto_approved_by_rule_id else '')
+        return self.auto_approved_by_rule_name or (
+            str(self.auto_approved_by_rule) if self.auto_approved_by_rule_id else ''
+        )
 
     def get_action_color(self):
         # The changelog's own colors (green/blue/red), read from NetBox's
@@ -710,6 +712,16 @@ class ChangeRequest(KeepsUserNames, NetBoxModel):
         entry.user_name = self.submitted_by.username
         return ['user', 'user_name']
 
+    def serialize_object(self, exclude=None):
+        """What NetBox's change log and event rules store of this request."""
+        from .serialization import masked_diff
+
+        data = super().serialize_object(exclude=exclude)
+        for name in ('diff', 'previous_diff'):
+            if name in data:
+                data[name] = masked_diff(data[name])
+        return data
+
     def to_objectchange(self, action):
         from core.choices import ObjectChangeActionChoices
         from netbox.context import current_request
@@ -833,13 +845,21 @@ class ChangeRequest(KeepsUserNames, NetBoxModel):
     def _remove_created_object(self):
         """Delete the object a pending create wrote (rejected, sent back,
         withdrawn, expired). Raises CreatedObjectInUse when other objects
-        depend on it through protected links (a device in a new rack)."""
+        depend on it through protected links (a device in a new rack), or would
+        be deleted with it without being part of this request (a location
+        someone added to a new site)."""
         from django.db.models import ProtectedError, RestrictedError
 
+        from . import components
         from .exceptions import CreatedObjectInUse
 
+        created = self.content_type.model_class().objects.filter(pk=self.object_id)
         try:
-            self.content_type.model_class().objects.filter(pk=self.object_id).delete()
+            instance = created.first()
+            others = components.others_objects_inside(instance) if instance is not None else []
+            if others:
+                raise CreatedObjectInUse(self.object_repr, others)
+            created.delete()
         except ProtectedError as e:
             raise CreatedObjectInUse(self.object_repr, e.protected_objects)
         except RestrictedError as e:
@@ -1061,7 +1081,9 @@ class ApproverAbsence(models.Model):
         verbose_name=_('stand-in'),
     )
     starts = models.DateField(verbose_name=_('from'))
-    ends = models.DateField(null=True, blank=True, verbose_name=_('until'), help_text=_('Last day away. Empty: until cleared.'))
+    ends = models.DateField(
+        null=True, blank=True, verbose_name=_('until'), help_text=_('Last day away. Empty: until cleared.')
+    )
     note = models.CharField(max_length=200, blank=True)
 
     class Meta:
@@ -1089,15 +1111,24 @@ class WorkTask(KeepsUserNames, models.Model):
         on_delete=models.CASCADE,
         related_name='work_tasks',
     )
-    site = models.ForeignKey(to='dcim.Site', db_constraint=False, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
-    rack = models.ForeignKey(to='dcim.Rack', db_constraint=False, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    site = models.ForeignKey(
+        to='dcim.Site', db_constraint=False, on_delete=models.SET_NULL, null=True, blank=True, related_name='+'
+    )
+    rack = models.ForeignKey(
+        to='dcim.Rack', db_constraint=False, on_delete=models.SET_NULL, null=True, blank=True, related_name='+'
+    )
     text = models.CharField(max_length=300)
     links = models.JSONField(
         default=list, blank=True,
         help_text=_('Names in the text to link, as [text, url] pairs in order.'),
     )
     done_by = models.ForeignKey(
-        to=settings.AUTH_USER_MODEL, db_constraint=False, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        to=settings.AUTH_USER_MODEL,
+        db_constraint=False,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='+',
     )
     done_by_name = _username_field()
     done_by_label = UserLabel()
@@ -1165,7 +1196,12 @@ class PluginSetting(KeepsUserNames, models.Model):
     value = models.JSONField(null=True, blank=True)
     updated = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(
-        to=settings.AUTH_USER_MODEL, db_constraint=False, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        to=settings.AUTH_USER_MODEL,
+        db_constraint=False,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='+',
     )
     updated_by_name = _username_field()
     updated_by_label = UserLabel()

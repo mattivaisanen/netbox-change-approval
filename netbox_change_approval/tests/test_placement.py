@@ -10,7 +10,7 @@ from ..placement import placement_rows
 class PlacementRowsTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.site = Site.objects.create(name='Tampere 1', slug='tampere-1')
+        cls.site = Site.objects.create(name='North 1', slug='north-1')
         cls.location = Location.objects.create(name='Hall A', slug='hall-a', site=cls.site)
         cls.rack = Rack.objects.create(name='R4', site=cls.site, location=cls.location)
         cls.rack2 = Rack.objects.create(name='R5', site=cls.site, location=cls.location)

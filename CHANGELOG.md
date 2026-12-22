@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.7.0 (2026-12-22)
+
+New:
+- `manage.py` commands warn about wrong values in `configuration.py`.
+- The cleanup before uninstalling is now called
+  `prepare_change_approval_uninstall`. `prepare_uninstall` still works.
+
+Changed:
+- Changes made without a logged-in user (`manage.py` commands, `nbshell`) go
+  through without approval, as the documentation says. Edits and deletes from
+  them were held back before.
+- A new object can't be rejected, withdrawn or expired while it holds other
+  objects that aren't part of its request, such as an approved location in a
+  new site. The message names them.
+- Requests about an object that no longer exists are shown only to people who
+  may view every object of its type, besides the submitter and approvers.
+- Passwords and shared keys show as `********` on pages and in the REST API,
+  webhooks and change log. Approving still applies the real value.
+- The default webhook message escapes names and comments for HTML. Your own
+  template is not changed; add `|e` to its values if it is shown as HTML.
+
+Fixed:
+- "Decided together with" on a request page lists only requests you may see.
+- Changing the interfaces or other parts of a new device that is scheduled
+  cancels the schedule at once, and the submitter and approver are told when a
+  schedule is dropped.
+- The Comment button on a request page is no longer cut off in a narrow
+  window.
+- A wrong number in the work sheet's address no longer gives a server error.
+- Updating a pending new object shows a confirmation again.
+- Problems with marking pending objects in lists and racks are written to
+  NetBox's log.
+
+
 ## 0.6.0 (2026-12-22)
 
 Changed:

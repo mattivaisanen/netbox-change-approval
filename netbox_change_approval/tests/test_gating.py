@@ -35,7 +35,7 @@ class GatingTests(TestCase):
         cls.bob = User.objects.create(username='bob')
 
     def test_create_is_written_immediately_and_tagged_pending(self):
-        # The whole point (see README "Pending creates are visible immediately"):
+        # The whole point (see DEVELOPER.md "Create is different"):
         # a second person browsing Manufacturers sees this one already, tagged,
         # instead of silently duplicating it.
         unsaved = Manufacturer(name='Acme', slug='acme')
@@ -121,7 +121,9 @@ class GatingTests(TestCase):
         obj = _gate_and_save(unsaved, self.alice)
 
         self.assertTrue(Manufacturer.objects.filter(slug='acme').exists())
-        self.assertFalse(ChangeRequest.objects.filter(object_id=obj.pk, status='pending').exists())  # never tagged — already decided
+        self.assertFalse(
+            ChangeRequest.objects.filter(object_id=obj.pk, status='pending').exists()
+        )  # never tagged — already decided
 
         change_request = ChangeRequest.objects.get(object_id=obj.pk, action=ActionChoices.CREATE)
         self.assertEqual(change_request.status, StatusChoices.APPLIED)

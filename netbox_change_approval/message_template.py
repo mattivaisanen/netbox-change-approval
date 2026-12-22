@@ -21,10 +21,10 @@ DEFAULT at startup.
 
 DEFAULT = (
     'You have a notification in NetBox:\n\n'
-    '{% if by %}From: {{ by }}\n\n{% endif %}'
-    '{{ title }}:\n\n'
-    '{{ action }} {{ object_type }} {{ object }}\n\n'
-    '{% if comment %}Comment: {{ comment }}\n\n{% endif %}'
+    '{% if by %}From: {{ by|e }}\n\n{% endif %}'
+    '{{ title|e }}:\n\n'
+    '{{ action|e }} {{ object_type|e }} {{ object|e }}\n\n'
+    '{% if comment %}Comment: {{ comment|e }}\n\n{% endif %}'
     '<p><a href="{{ link }}">Open in NetBox</a></p>'
 )
 

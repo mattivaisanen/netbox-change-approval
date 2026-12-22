@@ -49,8 +49,9 @@ class RackPreviewTests(TestCase):
         self.assertEqual(len(previews), 1)
 
     def test_delete_from_rack_shows_rack(self):
-        from ..models import ChangeRequest
         from django.contrib.contenttypes.models import ContentType
+
+        from ..models import ChangeRequest
 
         change_request = ChangeRequest.objects.create(
             content_type=ContentType.objects.get_for_model(Device), object_id=self.device.pk,

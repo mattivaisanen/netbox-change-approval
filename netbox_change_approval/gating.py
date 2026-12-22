@@ -105,10 +105,11 @@ def gate(instance, action, request):
 
 def _gate(instance, action, request):
     """
-    Returns None if the write should proceed exactly as given: bypass granted, a
-    true no-op update, an update that only changes the status and that no
-    "Needs approval" rule covers (see _status_only), we're already inside
-    ChangeRequest.apply(), an auto-approval rule matched (the request is logged as applied and the write
+    Returns None if the write should proceed exactly as given: no logged-in user
+    behind it (manage.py, nbshell), bypass granted, a true no-op update,
+    an update that only changes the status and that no "Needs approval" rule
+    covers (see _status_only), we're already inside ChangeRequest.apply(), an
+    auto-approval rule matched (the request is logged as applied and the write
     already in flight is the approved one), or — for CREATE
     specifically, even when *not* auto-approved — see "CREATE is different"
     below.
@@ -134,7 +135,7 @@ def _gate(instance, action, request):
     CREATE is different: the point is for the new object to show up immediately
     as a real Rack/Device/IP address/etc., marked pending, so a
     second person doesn't submit a duplicate while the first is still waiting —
-    see README "Pending creates are visible immediately". So for CREATE, "needs
+    see DEVELOPER.md "Create is different". So for CREATE, "needs
     approval" is *also* a "proceed" case: gate() stashes the not-yet-saved
     ChangeRequest on `instance._nbca_pending_create` and returns None. A post_save
     receiver (signals.py) picks it up once the real pk exists, saves it with
@@ -147,6 +148,10 @@ def _gate(instance, action, request):
     if outside_main():
         return None  # netbox-branching handles it; see branching.py
 
+    user = getattr(request, 'user', None)
+    if user is None or not user.is_authenticated:
+        return None  # manage.py, nbshell, NetBox's own jobs: nobody to ask approval for
+
     model = type(instance)
     content_type = ObjectType.objects.get_for_model(model)
 
@@ -155,10 +160,6 @@ def _gate(instance, action, request):
     rule = _first_matching_rule(instance, action)
     if rule is not None and rule.outcome == RuleOutcomeChoices.SKIP:
         return None
-
-    user = getattr(request, 'user', None)
-    if user is not None and not user.is_authenticated:
-        user = None
 
     if permissions.has_bypass(user, instance, check_new_state=action == ActionChoices.UPDATE):
         return None

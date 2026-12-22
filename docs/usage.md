@@ -14,7 +14,20 @@ See [Approval rules](#approval-rules) to skip or auto-approve specific models
 or objects.
 
 **Not gated:** the plugin's own models (an approval rule doesn't require its
-own approval).
+own approval), and the NetBox objects that don't use that base class. On
+NetBox 4.7 these change without approval:
+
+| App | Objects |
+| --- | --- |
+| Circuits | circuit terminations, virtual circuit terminations, circuit group assignments |
+| DCIM | the component templates of device and module types, port mappings |
+| IPAM | FHRP group assignments |
+| Tenancy | contact assignments |
+| VPN | tunnel terminations |
+| Extras | tags, custom fields and their choice sets, custom links, export templates, saved filters, table configs, webhooks, event rules, notification groups, config contexts, config templates, image attachments, journal entries |
+
+The ends of a cable are part of the cable, so changing them does need
+approval. Use NetBox's own permissions to limit who can change the rest.
 
 **The REST API is gated too.** NetBox validates API writes with the same
 model checks as the web UI, so the same rules apply:
@@ -55,7 +68,9 @@ list view, outlined in yellow as pending. This is deliberate: it's there
 specifically so a second person browsing Racks/Devices/IPs/etc. sees yours
 already exists instead of creating a duplicate. The object is locked against
 further edits until decided. If approved, it simply stays; if rejected, it is
-deleted. Pending objects are marked by what's pending: green for new, blue
+deleted. It can't be rejected or withdrawn while it holds other objects that
+aren't part of the request, such as an approved location in a new site: decide
+or move those first. Pending objects are marked by what's pending: green for new, blue
 for an edit (changed values shown as old → new), red and struck through for a
 delete, each with a label linking to the request. A pending Device gets the
 same color in its rack's elevation view. (`pending_row_style: 'outline'`
@@ -65,8 +80,8 @@ Bulk edit, bulk import, and bulk delete are each gated as a single request
 covering the whole action: approving or rejecting applies to everything in that
 one bulk action together, not object-by-object.
 
-Changed your mind before anyone's decided? Open your request (from **My
-Requests**, or the banner on the object itself) and click **Retract**, then
+Changed your mind before anyone's decided? Open your request (from the
+**Approval Inbox**, or the banner on the object itself) and click **Retract**, then
 pick **Retract and edit** (opens the form with what you submitted; saving it
 resubmits the same request) or **Retract and discard** (drops it). No comment
 needed. For a create, the object is removed either way, the same as a
@@ -78,7 +93,7 @@ VM waits for approval, its interfaces, ports, bays, modules, inventory items,
 VM disks, and IP/MAC addresses on its interfaces are part of that request.
 Whoever submitted the device can add, change and remove them freely (each
 page save counts as one update of the device's request, so approvals start
-over and approvers are notified again); everyone else is blocked until it's
+over, a scheduled time is dropped, and approvers are notified again); everyone else is blocked until it's
 decided. They show as new in lists, and the request page lists them under
 "Included with it". Approving the device approves them; rejecting it removes
 them. **Cables follow the device too:** a new cable with an end on the
@@ -228,8 +243,10 @@ Inbox** (your own submissions) and **All Change Requests**. A request shows the
 object's field values, so it follows NetBox's own view permissions: you see
 requests about object types you're allowed to view (e.g. no VPN permission,
 no VPN requests), plus your own submissions and anything routed to your
-approver groups. Opening a single request also respects object-level
-permission constraints. **Approvals** only shows requests routed to a group
+approver groups. If your view permission is limited to some objects, you see
+only those objects' requests. Once an object no longer exists, only people who
+may view every object of its type see its requests. Passwords and shared keys
+show as stars. **Approvals** only shows requests routed to a group
 you're in. Only the approver group (or a superuser) can approve or reject,
 and only the submitter can retract. Nobody can approve, reject or send back
 their own request, superusers included: someone else has to sign it off.
@@ -276,8 +293,7 @@ tick. Rack and site pages show how many tasks are still open there.
 
 Every request page has a **Comments** box, for questions and answers that
 don't decide anything ("Why this VLAN?"). Anyone who can open the request can
-comment. The submitter, the approver group and earlier commenters get a
-notification.
+comment. The submitter and the approver group get a notification.
 
 ## Expiry
 
@@ -366,18 +382,18 @@ model has a `planned` status, e.g. Prefix and VLAN don't, so add one rule per
 model.) With action **Any**, deleting a planned device also goes through; use
 two rules (Create and Update) if deletes should still be approved.
 
-**Example: no approval for cables in the Tampere region.** Object type
+**Example: no approval for cables in the North region.** Object type
 **DCIM > Cable**, outcome **Skip approval**, constraint:
 
 ```json
 [
-  {"a_terminations__device__site__region__slug": "tampere"},
-  {"b_terminations__device__site__region__slug": "tampere"}
+  {"a_terminations__device__site__region__slug": "north"},
+  {"b_terminations__device__site__region__slug": "north"}
 ]
 ```
 
 Constraints can follow relations and many-valued properties like a cable's
-ends. For objects with a direct site, `{"site__region__slug": "tampere"}`
+ends. For objects with a direct site, `{"site__region__slug": "north"}`
 is enough.
 
 **Upgrading:** earlier versions had three separate pages (Approval Routing
@@ -472,7 +488,8 @@ that fixed group rather than to each request's own people.
   behind them to be gated: the web UI, the REST API, background jobs and
   custom scripts run from NetBox are gated (a script's edits and new objects
   become requests from the user who ran it). `manage.py` commands and
-  `nbshell` have no user and are not gated.
+  `nbshell` have no user, so their changes go through without approval and
+  without a request.
 - **Request history grows until pruned.** Every change request stays in
   the database until you delete old ones:
   `python manage.py prune_change_requests --older-than 365` deletes

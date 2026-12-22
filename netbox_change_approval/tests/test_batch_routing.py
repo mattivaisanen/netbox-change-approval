@@ -74,6 +74,7 @@ class MixedBatchTests(TestCase):
 class MixedBatchNotificationTests(TestCase):
     def test_each_approver_group_is_notified(self):
         from django.contrib.contenttypes.models import ContentType
+
         from extras.models import Notification
 
         group_a = Group.objects.create(name='Team A')

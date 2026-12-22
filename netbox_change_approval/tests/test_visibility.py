@@ -1,3 +1,5 @@
+import uuid
+
 from django.test import TestCase
 
 from core.models import ObjectType
@@ -92,3 +94,46 @@ class ConstrainedViewListTests(TestCase):
         visible = permissions.visible_change_requests(viewer, ChangeRequest.objects.all())
         self.assertIn(requests['acme'], visible)
         self.assertNotIn(requests['other'], visible)
+
+
+class RemovedObjectTests(TestCase):
+    """Once the object is gone, a permission limited to some objects no longer
+    says anything about it, so only an unlimited one shows the request."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.batch = uuid.uuid4()
+        manufacturer = ObjectType.objects.get_for_model(Manufacturer)
+        cls.removed = ChangeRequest.objects.create(
+            content_type=manufacturer, object_id=987654, object_repr='Removed one', action=ActionChoices.CREATE,
+            status='rejected', diff={'name': 'Removed one'}, batch_id=cls.batch,
+        )
+        visible = Manufacturer.objects.create(name='Acme', slug='acme')
+        cls.shown = ChangeRequest.objects.create(
+            content_type=manufacturer, object_id=visible.pk, object_repr='Acme', action=ActionChoices.UPDATE,
+            status='rejected', diff={}, batch_id=cls.batch,
+        )
+
+    def _viewer(self, constraints):
+        viewer = User.objects.create(username=f'viewer-{constraints is None}')
+        perm = ObjectPermission.objects.create(name=viewer.username, actions=['view'], constraints=constraints)
+        perm.object_types.set([ObjectType.objects.get_for_model(Manufacturer)])
+        perm.users.set([viewer])
+        return viewer
+
+    def test_limited_viewer(self):
+        viewer = self._viewer({'slug': 'acme'})
+        self.assertEqual(
+            list(permissions.visible_change_requests(viewer, ChangeRequest.objects.all())), [self.shown],
+        )
+        self.assertFalse(permissions.can_view_change_request(viewer, self.removed))
+        # Nor by name on the page of a request decided with it.
+        self.client.force_login(viewer)
+        response = self.client.get(self.shown.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'Removed one')
+
+    def test_unlimited_viewer(self):
+        viewer = self._viewer(None)
+        self.assertEqual(permissions.visible_change_requests(viewer, ChangeRequest.objects.all()).count(), 2)
+        self.assertTrue(permissions.can_view_change_request(viewer, self.removed))

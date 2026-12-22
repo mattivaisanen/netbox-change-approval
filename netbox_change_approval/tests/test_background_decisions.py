@@ -193,7 +193,7 @@ class BackgroundBatchTests(TestCase):
 
 class BackgroundRemovalTests(TestCase):
     def test_prepare_uninstall_finds_queued_decision_jobs(self):
-        from ..management.commands.prepare_uninstall import _queued_jobs
+        from ..management.commands.prepare_change_approval_uninstall import _queued_jobs
 
         job = Job.objects.create(
             name=background.JOB_NAME_PREFIX + 'approve 40 changes', status=JobStatusChoices.STATUS_PENDING,

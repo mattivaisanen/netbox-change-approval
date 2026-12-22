@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from django.contrib.contenttypes.models import ContentType
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from dcim.models import Device, DeviceRole, DeviceType, Interface, InterfaceTemplate, Manufacturer, Site
 from ipam.models import IPAddress
@@ -56,6 +59,14 @@ class ComponentsOfPendingDeviceTests(TestCase):
     def test_template_interfaces_have_no_requests_of_their_own(self):
         interface_ct = ContentType.objects.get_for_model(Interface)
         self.assertFalse(ChangeRequest.objects.filter(content_type=interface_ct).exists())
+
+    def test_component_change_cancels_the_schedule(self):
+        when = timezone.now() + timedelta(hours=1)
+        ChangeRequest.objects.filter(pk=self.device_request.pk).update(scheduled_for=when)
+        self.interface.description = 'uplink'
+        self._gate(self.interface, ActionChoices.UPDATE, self.alice)
+        self.device_request.refresh_from_db()
+        self.assertIsNone(self.device_request.scheduled_for)
 
     def test_submitter_edit_folds_into_device_request(self):
         self.interface.description = 'uplink'
@@ -142,7 +153,9 @@ class ComponentsOfPendingDeviceTests(TestCase):
         html = self.client.get('/dcim/interfaces/').content.decode()
         self.assertIn('nbca-pending-create', html)
         self.assertIn(f'Part of new sw1 (request #{self.device_request.pk})', html)
-        self.assertContains(self.client.get(self.interface.get_absolute_url()), 'Part of a new object waiting for approval')
+        self.assertContains(
+            self.client.get(self.interface.get_absolute_url()), 'Part of a new object waiting for approval'
+        )
         page = self.client.get(self.device_request.get_absolute_url())
         self.assertContains(page, 'Included with it')
         self.assertContains(page, f'device_id={self.device.pk}')
@@ -177,7 +190,9 @@ class CablesFollowPendingDeviceTests(ComponentsOfPendingDeviceTests):
         from dcim.models import Cable
 
         other = Device.objects.create(name='pp2', site=self.site, device_type=self.device_type, role=self.role)
-        cable = Cable(a_terminations=[self.panel_port], b_terminations=[Interface.objects.get(device=other, name='eth0')])
+        cable = Cable(
+            a_terminations=[self.panel_port], b_terminations=[Interface.objects.get(device=other, name='eth0')]
+        )
         cable.save()
         cable = Cable.objects.get(pk=cable.pk)
         cable.b_terminations = [self.interface]

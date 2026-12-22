@@ -56,7 +56,11 @@ RETRACTED = 'netbox_change_approval.retracted'
 
 def register_event_types():
     from netbox.events import (
-        EVENT_TYPE_KIND_DANGER, EVENT_TYPE_KIND_INFO, EVENT_TYPE_KIND_SUCCESS, EVENT_TYPE_KIND_WARNING, EventType,
+        EVENT_TYPE_KIND_DANGER,
+        EVENT_TYPE_KIND_INFO,
+        EVENT_TYPE_KIND_SUCCESS,
+        EVENT_TYPE_KIND_WARNING,
+        EventType,
     )
     from netbox.registry import registry
 
@@ -188,7 +192,7 @@ def event_data(change_request, event_type, recipients, detail='', actor=None, co
 
 def changes_of(change_request):
     """The request's changes as [{field, old, new}], all text."""
-    from .views import _diff_rows
+    from .diff_display import _diff_rows
 
     try:
         return [
@@ -205,8 +209,8 @@ def revision_changes(change_request, names=None):
     it was sent back, as [{field, old, new}]: `old` is what the previous
     revision proposed, `new` what this one proposes. [] for a first
     revision. `names`: see views.prefetch_display_names."""
+    from .diff_display import _diff_rows, mark_revision_changes
     from .models import ActionChoices
-    from .views import _diff_rows, mark_revision_changes
 
     if change_request.revision <= 1:
         return []
@@ -289,6 +293,7 @@ def notify(users, change_request, event_type, detail='', actor=None, comment='')
     `change_request`, replacing any earlier one they have for it, and fire
     the matching NetBox event for Event Rules."""
     from django.contrib.contenttypes.models import ContentType
+
     from extras.models import Notification
 
     from .features import NOTIFICATIONS, on
@@ -365,6 +370,7 @@ def _is_batch_lead(change_request, status):
 
 def _clear_approver_notifications(change_request):
     from django.contrib.contenttypes.models import ContentType
+
     from extras.models import Notification
 
     Notification.objects.filter(
@@ -544,7 +550,9 @@ def partly_approved(change_request, user, have, need):
     detail = str(_('approved by {who} ({have} of {need})').format(who=user, have=have, need=need))
 
     def send():
-        current = ChangeRequest.objects.filter(pk=pk, status=StatusChoices.PENDING).select_related('submitted_by').first()
+        current = (
+            ChangeRequest.objects.filter(pk=pk, status=StatusChoices.PENDING).select_related('submitted_by').first()
+        )
         if current is not None:
             notify([current.submitted_by], current, PARTLY_APPROVED, detail=detail, actor=user)
     transaction.on_commit(send)

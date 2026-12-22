@@ -3,7 +3,7 @@ import uuid
 from django.test import TestCase
 from django.urls import reverse
 
-from dcim.models import Device, DeviceRole, DeviceType, Manufacturer, Rack, Site
+from dcim.models import Device, DeviceRole, DeviceType, Location, Manufacturer, Rack, Site
 from users.models import Group, User
 
 from .. import gating
@@ -75,3 +75,16 @@ class RejectWithDependentsTests(TestCase):
         self.assertTrue(Rack.objects.filter(name='Rack 2').exists())
         messages = [str(m) for m in response.wsgi_request._messages]
         self.assertTrue(any('d2' in m for m in messages), messages)
+
+    def test_rejecting_site_keeps_an_approved_location_in_it(self):
+        site_cr = self._create(Site(name='New site', slug='new-site'))
+        with applying_change_on():
+            Location.objects.create(site=Site.objects.get(slug='new-site'), name='Approved hall', slug='hall')
+
+        response = self._reject(site_cr)
+
+        site_cr.refresh_from_db()
+        self.assertEqual(site_cr.status, StatusChoices.PENDING)
+        self.assertTrue(Location.objects.filter(slug='hall').exists())
+        messages = [str(m) for m in response.wsgi_request._messages]
+        self.assertTrue(any('Approved hall' in m for m in messages), messages)

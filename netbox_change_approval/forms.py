@@ -11,7 +11,12 @@ from utilities.forms.rendering import FieldSet
 
 from .discovery import iter_gated_models
 from .models import (
-    ActionChoices, ApprovalRule, AutoApprovalActionChoices, ChangeRequest, RuleOutcomeChoices, StatusChoices,
+    ActionChoices,
+    ApprovalRule,
+    AutoApprovalActionChoices,
+    ChangeRequest,
+    RuleOutcomeChoices,
+    StatusChoices,
 )
 
 
@@ -71,7 +76,9 @@ class ApprovalRuleForm(BaseRuleForm):
     fieldsets = (
         FieldSet('description', 'priority', 'enabled', name=_('Rule')),
         FieldSet('content_type', 'constraint', 'action', name=_('Applies to')),
-        FieldSet('outcome', 'approver_group', 'required_approvals', 'require_reason', 'expire_after_days', name=_('Outcome')),
+        FieldSet(
+            'outcome', 'approver_group', 'required_approvals', 'require_reason', 'expire_after_days', name=_('Outcome')
+        ),
     )
 
     class Meta:
@@ -139,21 +146,6 @@ class ApprovalRuleFilterForm(NetBoxModelFilterSetForm):
         super().__init__(*args, **kwargs)
         self.fields['content_type'].queryset = _gated_object_types()
 
-    def clean(self):
-        super().clean()
-        # A typo in the constraint would otherwise only show by the rule
-        # silently never matching.
-        if self.cleaned_data.get('constraint'):
-            from .matching import constraint_errors
-
-            object_type = self.cleaned_data.get('content_type')
-            model = object_type.model_class() if object_type is not None else None
-            models = [model] if model is not None else list(iter_gated_models())
-            errors = constraint_errors(self.cleaned_data['constraint'], models)
-            if errors:
-                self.add_error('constraint', errors)
-        return self.cleaned_data
-
 
 class ChangeRequestFilterForm(NetBoxModelFilterSetForm):
     model = ChangeRequest
@@ -165,21 +157,6 @@ class ChangeRequestFilterForm(NetBoxModelFilterSetForm):
         super().__init__(*args, **kwargs)
         self.fields['content_type'].queryset = _gated_object_types()
 
-    def clean(self):
-        super().clean()
-        # A typo in the constraint would otherwise only show by the rule
-        # silently never matching.
-        if self.cleaned_data.get('constraint'):
-            from .matching import constraint_errors
-
-            object_type = self.cleaned_data.get('content_type')
-            model = object_type.model_class() if object_type is not None else None
-            models = [model] if model is not None else list(iter_gated_models())
-            errors = constraint_errors(self.cleaned_data['constraint'], models)
-            if errors:
-                self.add_error('constraint', errors)
-        return self.cleaned_data
-
 
 class ChangeRequestApproveForm(ConfirmationForm):
     """Approve now, or at a chosen time (scheduling.py)."""
@@ -190,7 +167,9 @@ class ChangeRequestApproveForm(ConfirmationForm):
         label=_('Apply at'),
         input_formats=['%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M'],
         widget=forms.DateTimeInput(attrs={'type': 'datetime-local', 'class': 'form-control'}, format='%Y-%m-%dT%H:%M'),
-        help_text=_('Optional: apply it then (e.g. a maintenance window) instead of now. The object stays locked until then.'),
+        help_text=_(
+            'Optional: apply it then (e.g. a maintenance window) instead of now. The object stays locked until then.'
+        ),
     )
 
     def __init__(self, *args, **kwargs):
@@ -249,7 +228,9 @@ class AwayForm(forms.Form):
         widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
         help_text=_('Last day away. Leave empty to stay away until you clear it.'),
     )
-    note = forms.CharField(label=_('Note'), required=False, max_length=200, widget=forms.TextInput(attrs={'class': 'form-control'}))
+    note = forms.CharField(
+        label=_('Note'), required=False, max_length=200, widget=forms.TextInput(attrs={'class': 'form-control'})
+    )
 
     def __init__(self, *args, user=None, **kwargs):
         self.user = user

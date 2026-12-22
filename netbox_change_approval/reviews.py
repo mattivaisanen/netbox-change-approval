@@ -13,9 +13,15 @@ def _rule_name(change_request):
     after submission; the request keeps its own copy of what it needs)."""
     from django.db.models import Q
 
-    rules = ApprovalRule.objects.filter(
-        enabled=True, outcome=RuleOutcomeChoices.REQUIRE, approver_group_id=change_request.approver_group_id,
-    ).filter(Q(content_type__isnull=True) | Q(content_type_id=change_request.content_type_id)).order_by('is_default', 'priority', 'pk')
+    rules = (
+        ApprovalRule.objects.filter(
+            enabled=True,
+            outcome=RuleOutcomeChoices.REQUIRE,
+            approver_group_id=change_request.approver_group_id,
+        )
+        .filter(Q(content_type__isnull=True) | Q(content_type_id=change_request.content_type_id))
+        .order_by('is_default', 'priority', 'pk')
+    )
     rule = rules.first()
     if rule is None:
         rule = ApprovalRule.get_default()

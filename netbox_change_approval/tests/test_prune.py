@@ -22,8 +22,13 @@ class PruneChangeRequestsTests(TestCase):
 
         def request(status, when, **extra):
             change_request = ChangeRequest.objects.create(
-                content_type=ContentType.objects.get_for_model(Site), object_id=site.pk if status == 'pending' else None,
-                action='update', status=status, object_repr='Prune S', submitted_by=user, **extra,
+                content_type=ContentType.objects.get_for_model(Site),
+                object_id=site.pk if status == 'pending' else None,
+                action='update',
+                status=status,
+                object_repr='Prune S',
+                submitted_by=user,
+                **extra,
             )
             ChangeRequest.objects.filter(pk=change_request.pk).update(submitted_at=when, decided_at=when)
             return change_request

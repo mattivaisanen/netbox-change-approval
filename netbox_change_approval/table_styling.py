@@ -7,7 +7,11 @@ reasoning and the risk this carries — there is no PluginTemplateExtension hook
 for per-row list content (list_buttons() only adds buttons near the Add/Import
 controls — see template_content.py's own list-view badge for that half of this).
 """
+import logging
+
 from django_tables2.utils import call_with_appropriate
+
+logger = logging.getLogger('netbox_change_approval')
 
 #: A yellow outline, not a filled background (Bootstrap's own `table-warning`
 #: fills the row, which read as too heavy next to the list-view badge's
@@ -132,7 +136,10 @@ def _highlight_pending_rows(table):
             change_request = _lookup(record)
             if change_request is None:
                 return None
-            if change_request.object_id != getattr(record, 'pk', None) or change_request.content_type_id != content_type.pk:
+            if (
+                change_request.object_id != getattr(record, 'pk', None)
+                or change_request.content_type_id != content_type.pk
+            ):
                 return f'Part of new {change_request.object_repr} (request #{change_request.pk})'
             if change_request.action != ActionChoices.UPDATE:
                 return None
@@ -172,6 +179,10 @@ def patch_netbox_table():
 
     from netbox.tables import NetBoxTable
 
+    if not hasattr(NetBoxTable, 'configure'):
+        logger.warning('NetBox builds tables differently now: pending rows are not marked in lists')
+        return
+
     original_configure = NetBoxTable.configure
 
     def _configure(self, request):
@@ -179,7 +190,7 @@ def patch_netbox_table():
         try:
             _highlight_pending_rows(self)
         except Exception:
-            pass
+            logger.exception('Could not mark pending rows in a table')
 
     NetBoxTable.configure = _configure
     _patched = True

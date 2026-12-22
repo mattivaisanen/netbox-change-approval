@@ -41,7 +41,7 @@ class NewStateMatchingTests(TestCase):
 
 
 class PlannedAutoApprovalTests(TestCase):
-    """README example: create and edit planned objects freely; promoting needs approval."""
+    """Example in docs/usage.md: create and edit planned objects freely; promoting needs approval."""
 
     @classmethod
     def setUpTestData(cls):

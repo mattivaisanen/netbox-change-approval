@@ -1,5 +1,4 @@
 from core.models import ObjectType
-
 from netbox.plugins import PluginTemplateExtension
 
 from .discovery import iter_gated_models, model_label
@@ -40,9 +39,7 @@ class PendingChangeBanner(PluginTemplateExtension):
                 'is_submitter': request is not None and parent_request.submitted_by_id == request.user.pk,
             })
 
-        from . import pending_marks
-
-        from . import amend
+        from . import amend, pending_marks
 
         request = self.context.get('request')
         update_url = None
@@ -99,8 +96,7 @@ class PendingRowStyles(PluginTemplateExtension):
     the `None`-keyed bucket regardless of what `models` says on any given class
     (see utilities/templatetags/plugins.py:_get_registered_content — plugin_head()
     always calls it with obj=None, and the model-specific bucket only gets
-    consulted when `hasattr(obj, '_meta')`, which None never satisfies). This is
-    the same gotcha that bit the old navbar ticker (see git history / README) —
+    consulted when `hasattr(obj, '_meta')`, which None never satisfies). So
     anything meant to render on *every* page needs models=None (the class
     default) on its own class, full stop.
 
@@ -204,4 +200,11 @@ class ChangeSetBanner(PluginTemplateExtension):
         })
 
 
-template_extensions = [PendingChangeBanner, PendingRowStyles, InboxNavButton, AmendEditNotice, _panel_class(), ChangeSetBanner]
+template_extensions = [
+    PendingChangeBanner,
+    PendingRowStyles,
+    InboxNavButton,
+    AmendEditNotice,
+    _panel_class(),
+    ChangeSetBanner,
+]

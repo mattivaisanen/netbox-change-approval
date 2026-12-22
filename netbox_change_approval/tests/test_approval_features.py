@@ -11,9 +11,7 @@ from extras.models import Notification
 from users.models import Group, User
 
 from .. import expiry, gating, inbox, notifications, permissions
-from ..models import (
-    ActionChoices, ApprovalRule, ChangeRequest, ChangeRequestComment, RuleOutcomeChoices, StatusChoices,
-)
+from ..models import ActionChoices, ApprovalRule, ChangeRequest, ChangeRequestComment, RuleOutcomeChoices, StatusChoices
 from .utils import fake_request, seen
 
 
@@ -306,11 +304,14 @@ class RequestPageLayoutTests(_Base):
         self.assertIn('(empty)', html)  # the description was blank before
         self.assertNotIn(f'netbox_change_approval.changerequest:{change_request.pk}', html)
         self.assertNotIn(f'/change-requests/{change_request.pk}/delete/', html)
-        self.assertIn(reverse('plugins:netbox_change_approval:changerequest_approve', kwargs={'pk': change_request.pk}), html)
+        self.assertIn(
+            reverse('plugins:netbox_change_approval:changerequest_approve', kwargs={'pk': change_request.pk}), html
+        )
 
     def test_whole_numbers_drop_trailing_zero(self):
-        from ..views import _tidy
         from decimal import Decimal
+
+        from ..diff_display import _tidy
 
         self.assertEqual(_tidy(Decimal('10.0')), 10)
         self.assertEqual(_tidy('10.0'), '10')
@@ -341,8 +342,11 @@ class NotificationDetailTests(_Base):
         url = reverse('plugins:netbox_change_approval:changerequest_comment', kwargs={'pk': change_request.pk})
         with self.captureOnCommitCallbacks(execute=True):
             self.client.post(url, {'text': 'why?'})
-        users = set(Notification.objects.filter(object_type=self._ct(), object_id=change_request.pk,
-                                                event_type=notifications.COMMENTED).values_list('user__username', flat=True))
+        users = set(
+            Notification.objects.filter(
+                object_type=self._ct(), object_id=change_request.pk, event_type=notifications.COMMENTED
+            ).values_list('user__username', flat=True)
+        )
         self.assertEqual(users, {'submitter', 'bob', 'carol'})
 
     def test_partial_approval_tells_submitter(self):
