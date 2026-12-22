@@ -3,7 +3,7 @@ Updating your own pending request.
 
 While a request waits for approval its object is locked, but not for the
 person who submitted it: they can open the object's normal edit page, change
-it again and press "Update request" (the Save button, renamed). That updates
+it again and press "Update Request" (the Save button, renamed). That updates
 the same request: its changes are replaced, the revision goes up by one,
 approvals so far start over, and the approvers are notified again. The rules
 are matched again too, so the request can move to another approver group.
@@ -48,7 +48,7 @@ def amendable(change_request, user, request=None):
 
 def amending_here(change_request, request):
     """
-    Whether this save comes from the "Update request" edit page for this
+    Whether this save comes from the "Update Request" edit page for this
     request (our parameter is on the URL; the edit form posts back to it).
 
     For a pending edit the new values *replace* the request, so any other
@@ -139,7 +139,7 @@ def amend(change_request, instance, request):
 
 def edit_url(change_request):
     """The object's edit page, filled in with what this pending request asks
-    for (the submitter's "Update request" link), or None."""
+    for (the submitter's "Update Request" link), or None."""
     from utilities.views import get_action_url
 
     from .revision import form_initial

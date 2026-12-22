@@ -1,5 +1,6 @@
 """Approval rules."""
 
+from netbox.object_actions import AddObject, BulkDelete, BulkExport
 from netbox.views import generic
 from utilities.views import register_model_view
 
@@ -14,6 +15,8 @@ class ApprovalRuleListView(RuleReadMixin, generic.ObjectListView):
     filterset = filtersets.ApprovalRuleFilterSet
     filterset_form = forms.ApprovalRuleFilterForm
     table = tables.ApprovalRuleTable
+    # Only the actions that have a page here.
+    actions = (AddObject, BulkExport, BulkDelete)
 
     def get(self, request, *args, **kwargs):
         ApprovalRule.get_default()  # always listed, even after a database flush

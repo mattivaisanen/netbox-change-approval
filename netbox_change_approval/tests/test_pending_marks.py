@@ -97,3 +97,4 @@ class PendingMarksTests(TestCase):
         response = self.client.get(f'/api/dcim/racks/{rack.pk}/elevation/?render=svg&face=front')
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'nbca-pending-delete', response.content)
+        self.assertIn(b'--tblr-red: ', response.content)  # NetBox's own color, written into the picture

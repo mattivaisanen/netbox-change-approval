@@ -6,12 +6,12 @@
     <strong>{{ object.get_action_display }} {{ object.object_repr }}</strong>
   </p>
   <ul class="mb-0">
-    <li>{% blocktrans %}<strong>Retract and edit</strong> opens the form with what you submitted. Saving it resubmits this same request.{% endblocktrans %}</li>
-    <li>{% blocktrans %}<strong>Retract and discard</strong> drops it for good.{% endblocktrans %}</li>
+    <li>{% blocktrans %}<strong>Retract and Edit</strong> opens the form with what you submitted. Saving it resubmits this same request.{% endblocktrans %}</li>
+    <li>{% blocktrans %}<strong>Retract and Discard</strong> drops it for good.{% endblocktrans %}</li>
   </ul>
   {% if object.action == "create" %}
   <p class="mb-0 text-warning">
-    {% trans "The new object is removed either way. Retract and edit lets you create it again from the same form." %}
+    {% trans "The new object is removed either way. Retract and Edit lets you create it again from the same form." %}
   </p>
   {% endif %}
   {% if batch_count > 1 %}

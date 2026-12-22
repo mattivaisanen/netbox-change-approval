@@ -104,7 +104,7 @@ class AmendOwnRequestTests(TestCase):
         self.assertIn('description=first+try', response.url)
 
         page = self.client.get(response.url)
-        self.assertContains(page, 'Update request')
+        self.assertContains(page, 'Update Request')
         self.assertContains(page, 'first try')
 
     def test_other_user_edit_page_unchanged(self):
@@ -112,7 +112,7 @@ class AmendOwnRequestTests(TestCase):
         self.client.force_login(self.bob)
         response = self.client.get(self._edit_url())
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, 'Update request')
+        self.assertNotContains(response, 'Update Request')
 
     def test_pending_create_can_be_updated(self):
         from netbox.context import current_request
@@ -146,9 +146,9 @@ class AmendOwnRequestTests(TestCase):
     def test_request_page_offers_update_to_submitter_only(self):
         change_request = self._pending_update()
         self.client.force_login(self.alice)
-        self.assertContains(self.client.get(change_request.get_absolute_url()), 'Update request')
+        self.assertContains(self.client.get(change_request.get_absolute_url()), 'Update Request')
         self.client.force_login(self.approver)
-        self.assertNotContains(self.client.get(change_request.get_absolute_url()), 'Update request')
+        self.assertNotContains(self.client.get(change_request.get_absolute_url()), 'Update Request')
 
 
 class AmendRoutingTests(TestCase):

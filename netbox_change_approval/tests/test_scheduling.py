@@ -84,7 +84,7 @@ class ScheduledApplyTests(TestCase):
         ChangeRequest.objects.filter(pk=change_request.pk).update(scheduled_for=when, scheduled_by=self.approver)
         self.client.force_login(self.approver)
         url = reverse('plugins:netbox_change_approval:changerequest_schedule', kwargs={'pk': change_request.pk})
-        self.assertContains(self.client.get(change_request.get_absolute_url()), 'Apply now')
+        self.assertContains(self.client.get(change_request.get_absolute_url()), 'Apply Now')
         self.client.post(url, {'action': 'cancel'})
         change_request.refresh_from_db()
         self.assertIsNone(change_request.scheduled_for)

@@ -34,7 +34,7 @@ class ConfirmPopupTests(TestCase):
 
     def test_popup_is_dialog_contents_posting_back_to_same_view(self):
         self.client.force_login(self.approver)
-        for name, button in (('approve', 'Approve'), ('reject', 'Reject'), ('sendback', 'Send back')):
+        for name, button in (('approve', 'Approve'), ('reject', 'Reject'), ('sendback', 'Send Back')):
             with self.subTest(name):
                 url = _url(name, self.cr, '?return_url=/dcim/manufacturers/')
                 response = self.client.get(url, **POPUP)
@@ -69,8 +69,8 @@ class ConfirmPopupTests(TestCase):
     def test_retract_popup_has_both_choices(self):
         self.client.force_login(self.alice)
         response = self.client.get(_url('retract', self.cr), **POPUP)
-        self.assertContains(response, 'Retract and edit')
-        self.assertContains(response, 'Retract and discard')
+        self.assertContains(response, 'Retract and Edit')
+        self.assertContains(response, 'Retract and Discard')
 
     def test_denied_popup_moves_the_page_instead(self):
         # The submitter can't decide their own request: the whole page goes

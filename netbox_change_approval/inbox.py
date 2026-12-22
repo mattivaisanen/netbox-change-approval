@@ -128,10 +128,10 @@ def inbox_sections(user):
 
     related = ('submitted_by', 'decided_by', 'approver_group', 'content_type')
     return [
-        ('decide', _('Needs your decision'), _decide(user).select_related(*related), True),
-        ('sent_back', _('Waiting for your revision'), _sent_back(user).select_related(*related), True),
-        ('rejected', _('Rejected or expired'), _rejected(user).select_related(*related), True),
-        ('waiting', _('Waiting on others'), _waiting(user).select_related(*related), False),
+        ('decide', _('Needs Your Decision'), _decide(user).select_related(*related), True),
+        ('sent_back', _('Waiting for Your Revision'), _sent_back(user).select_related(*related), True),
+        ('rejected', _('Rejected or Expired'), _rejected(user).select_related(*related), True),
+        ('waiting', _('Waiting on Others'), _waiting(user).select_related(*related), False),
         ('approved', _('Approved'), _approved(user).select_related(*related), False),
     ]
 

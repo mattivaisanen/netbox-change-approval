@@ -77,7 +77,7 @@ class InboxTests(TestCase):
         self.client.force_login(self.alice)
         response = self.client.get(reverse('plugins:netbox_change_approval:changerequest_inbox'))
 
-        self.assertContains(response, 'Waiting on others')
+        self.assertContains(response, 'Waiting on Others')
         self.assertContains(response, 'Update 2 objects')
         self.assertContains(response, 'bulk text')  # quick-view diff, rendered collapsed
         self.assertContains(response, 'Approved')

@@ -239,9 +239,9 @@ class FieldWorkLinksAndAudienceTests(WorkSheetTests):
         change_request.apply(user=self.approver)
         inbox_url = reverse('plugins:netbox_change_approval:changerequest_inbox')
         self.client.force_login(self.alice)
-        self.assertContains(self.client.get(inbox_url), 'Your field work')
+        self.assertContains(self.client.get(inbox_url), 'Your Field Work')
         self.client.force_login(self.approver)
-        self.assertNotContains(self.client.get(inbox_url), 'Your field work')
+        self.assertNotContains(self.client.get(inbox_url), 'Your Field Work')
 
 
 class TaskLinkOrderTests(TestCase):

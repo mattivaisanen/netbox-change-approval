@@ -54,6 +54,7 @@ of them, and connect one `pre_delete` receiver to all of them.
 | `widgets.py` | `ApprovalsWidget`, a custom `extras.dashboard.widgets.DashboardWidget` — see "The dashboard widget" below for two real gotchas hit building it. |
 | `table_styling.py` | Monkeypatches `NetBoxTable.configure()` to highlight any row with a pending `ChangeRequest`, across every model's list view generically — see its own module docstring. |
 | `rack_styling.py` | Monkeypatches `dcim.svg.racks.RackElevationSVG` to draw the same pending-highlight around devices in a rack elevation. A separate patch target from `table_styling.py` because the elevation is a standalone SVG document embedded via `<object>`, not part of the host page's DOM — see its own module docstring. |
+| `theme_colors.py` | Reads NetBox's own `--tblr-*` colors from its stylesheet for the rack elevation, which can't see the page's variables. No color is written in the plugin itself. |
 | `pending_marks.py` | How pending objects are marked in object lists and rack elevations (the `pending_row_style` setting). |
 | `inbox.py` | The Approval Inbox: your requests and what is waiting on you, grouped into sections, with the navbar count. The inbox and the dashboard widget share the compact one-line row layout and quick view. |
 | `approvals.py` | Rules needing more than one approver, and copying a rule's expiry onto a request. |
@@ -84,6 +85,7 @@ Check each one when testing a new NetBox version.
 | `save()` and `delete()` of gated models | `backstop.py`, `bulk.py` | Tell an object's own save or delete from the ones it causes | Public Django methods |
 | `NetBoxTable.configure` | `table_styling.py` | Mark pending rows in every list | Logs a warning, no marks |
 | `RackElevationSVG._setup_drawing`, `_draw_device`, `draw_face` | `rack_styling.py` | Mark pending devices in rack elevations | Logs a warning, no marks |
+| `--tblr-*` colors in `netbox.css` | `theme_colors.py` | Color pending devices in rack elevations | Logs a warning if the file can't be read; the marks have no colors |
 | `extras.views.render` and `NotificationTable` | `notification_by.py` | Say who did it in notifications | Logs a warning, no names |
 | Copy of `htmx/notifications.html` | `templates/.../inc/notifications.html` | The same, in the bell's menu | Compare it with NetBox's own and copy its changes |
 | Changelog and journal views in `registry['views']` | `views/requests.py` | Apply the request page's access rule to its tabs | Check that both tabs still refuse a user without access |

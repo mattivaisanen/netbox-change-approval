@@ -20,6 +20,11 @@ Changed:
   webhooks and change log. Approving still applies the real value.
 - The default webhook message escapes names and comments for HTML. Your own
   template is not changed; add `|e` to its values if it is shown as HTML.
+- Buttons and headings are capitalized like NetBox's own, and buttons that do
+  the same thing look the same on every page. Discard is red.
+- The dates on the Away page use NetBox's date picker.
+- All colors come from NetBox's theme, also in rack elevations and on the
+  printed work sheet.
 
 Fixed:
 - "Decided together with" on a request page lists only requests you may see.
@@ -32,6 +37,9 @@ Fixed:
 - Updating a pending new object shows a confirmation again.
 - Problems with marking pending objects in lists and racks are written to
   NetBox's log.
+- The list of all change requests no longer shows Add, Import, Edit Selected
+  and other buttons that led nowhere. The same for Import and Edit Selected
+  on the approval rules list.
 
 
 ## 0.6.0 (2026-12-22)
