@@ -6,7 +6,7 @@ from users.models import Group, User
 
 from .. import gating
 from ..models import ActionChoices
-from .utils import fake_request
+from .utils import fake_request, seen
 
 
 class ReturnUrlTests(TestCase):
@@ -38,7 +38,7 @@ class ReturnUrlTests(TestCase):
             self.change_request.save()
 
     def test_local_return_url_is_kept(self):
-        response = self.client.post(self._url('approve'), {'confirm': True, 'return_url': '/dcim/manufacturers/'})
+        response = self.client.post(self._url('approve'), {'confirm': True, 'seen': seen(self.change_request), 'return_url': '/dcim/manufacturers/'})
         self.assertEqual(response['Location'], '/dcim/manufacturers/')
 
     def test_javascript_return_url_not_rendered(self):

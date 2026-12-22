@@ -95,7 +95,7 @@ class ConfirmPopupTests(TestCase):
         self.client.force_login(self.approver)
         response = self.client.get(self.cr.get_absolute_url())
         self.assertContains(response, 'id="nbca-modal-template"')
-        self.assertContains(response, f'data-nbca-modal href="{_url("approve", self.cr)}"')
+        self.assertContains(response, f'data-nbca-modal href="{_url("approve", self.cr)}?seen=')
 
     def test_template_comments_stay_hidden(self):
         # Django's {# #} only works on one line; a longer one shows as text

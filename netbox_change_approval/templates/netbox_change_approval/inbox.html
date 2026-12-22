@@ -115,7 +115,7 @@
               <i class="mdi mdi-chevron-down"></i>
             </button>
             {% if section.key == 'decide' %}
-              <a data-nbca-modal href="{% url 'plugins:netbox_change_approval:changerequest_approve' pk=cr.pk %}?return_url={{ request.path|urlencode }}"
+              <a data-nbca-modal href="{% url 'plugins:netbox_change_approval:changerequest_approve' pk=cr.pk %}?return_url={{ request.path|urlencode }}&amp;seen={{ item.members|seen_revisions }}"
                  class="btn btn-sm btn-success" title="{% trans "Approve" %}"><i class="mdi mdi-check"></i></a>
               {% feature_on 'send_back' as send_back_on %}{% if send_back_on %}<a data-nbca-modal href="{% url 'plugins:netbox_change_approval:changerequest_sendback' pk=cr.pk %}?return_url={{ request.path|urlencode }}"
                  class="btn btn-sm btn-warning" title="{% trans "Send back for revision" %}"><i class="mdi mdi-undo-variant"></i></a>{% endif %}

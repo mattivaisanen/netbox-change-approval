@@ -95,7 +95,9 @@ changes. `group_components_with_parent: False` turns this off.
 object's Edit button. The edit page opens with what you asked for, and its
 Save button reads **Update request**. Saving replaces what the request asks
 for, makes it the next revision and sends it to the approvers again; any
-approvals so far start over. If your edit puts everything back the way it is
+approvals so far start over. The approval rules are matched again: a new
+object whose new values fall under another rule goes to that rule's approvers.
+If your edit puts everything back the way it is
 now, the request is withdrawn. Only you can do this; for everyone else the
 object stays locked. Pending deletes can't be updated: retract them instead.
 Only a save from that edit page updates the request; other ways of saving the
@@ -200,6 +202,10 @@ changed, Approve is hidden, and approving from the queue is refused with an
 error. Reject it and resubmit against the current values. The same applies if
 the object was deleted meanwhile. Approving a bulk batch is all-or-nothing: one
 conflict or validation error means none of the batch is applied.
+
+**An approval counts for the version you were shown.** If the submitter
+updates the request while you have it open, approving does nothing and takes
+you to the current version.
 
 You can only approve/reject requests routed to a group you belong to (or any
 request, if you're a superuser).
@@ -340,8 +346,10 @@ match both the object as it is now *and* the new values. That's what keeps
 an object from being moved out of a rule's scope without approval.
 
 **Status changes.** By default, an edit that changes only an object's
-status (planned to active, active to decommissioning, ...) applies at once,
-whatever the rules say. NetBox's change log still records it. An edit that
+status (planned to active, active to decommissioning, ...) applies at once
+when no rule but the Default rule covers it. A "Needs approval" rule that
+matches the object still applies, with its approvers, number of approvals and
+required reason. NetBox's change log records the edit either way. An edit that
 also changes other fields goes through the rules as usual, and so does a
 status change on an object that already has a pending request. Turn off
 **Status changes without approval** on the Settings page to have status
@@ -352,7 +360,8 @@ live.** Object type **DCIM > Device**, constraint `{"status": "planned"}`,
 action **Any**, outcome **Approve automatically**. Creating or editing a
 planned device goes through; changing it to active needs approval, as long
 as **Status changes without approval** is off on the Settings page (it is on
-by default, which lets a change of only the status through). (Not every
+by default, which lets a change of only the status through) or a second rule
+with outcome **Needs approval** covers devices. (Not every
 model has a `planned` status, e.g. Prefix and VLAN don't, so add one rule per
 model.) With action **Any**, deleting a planned device also goes through; use
 two rules (Create and Update) if deletes should still be approved.

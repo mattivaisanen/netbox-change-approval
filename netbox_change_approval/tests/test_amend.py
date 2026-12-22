@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -6,7 +7,9 @@ from dcim.models import Manufacturer
 from users.models import Group, ObjectPermission, User
 
 from .. import gating
-from ..models import ActionChoices, ChangeRequest, ChangeRequestApproval, StatusChoices
+from ..models import (
+    ActionChoices, ApprovalRule, ChangeRequest, ChangeRequestApproval, RuleOutcomeChoices, StatusChoices,
+)
 from .utils import fake_request
 
 
@@ -137,3 +140,54 @@ class AmendOwnRequestTests(TestCase):
         self.assertContains(self.client.get(change_request.get_absolute_url()), 'Update request')
         self.client.force_login(self.approver)
         self.assertNotContains(self.client.get(change_request.get_absolute_url()), 'Update request')
+
+
+class AmendRoutingTests(TestCase):
+    """Updating a pending new object matches the rules against its new values."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.default_group, _ = Group.objects.get_or_create(name='Change Approvers')
+        cls.strict_group = Group.objects.create(name='Strict Approvers')
+        cls.alice = User.objects.create(username='alice')
+        cls.rule = ApprovalRule.objects.create(
+            priority=1, content_type=ObjectType.objects.get_for_model(Manufacturer),
+            constraint={'description': 'strict'}, outcome=RuleOutcomeChoices.REQUIRE,
+            approver_group=cls.strict_group, required_approvals=2,
+        )
+
+    def _amend(self, description):
+        request = fake_request(self.alice)
+        self.vendor.description = description
+        gating.gate(self.vendor, ActionChoices.UPDATE, request)
+        self.vendor.save()
+        self.change_request.refresh_from_db()
+
+    def setUp(self):
+        from netbox.context import current_request
+
+        self.vendor = Manufacturer(name='Newco', slug='newco')
+        request = fake_request(self.alice)
+        token = current_request.set(request)
+        self.addCleanup(current_request.reset, token)
+        gating.gate(self.vendor, ActionChoices.CREATE, request)
+        self.vendor.save()
+        self.change_request = ChangeRequest.objects.get(object_id=self.vendor.pk)
+
+    def test_moves_to_the_new_rules_approvers_and_back(self):
+        self.assertEqual(self.change_request.approver_group, self.default_group)
+
+        self._amend('strict')
+        self.assertEqual(self.change_request.approver_group, self.strict_group)
+        self.assertEqual(self.change_request.required_approvals, 2)
+
+        self._amend('relaxed')
+        self.assertEqual(self.change_request.approver_group, self.default_group)
+        self.assertEqual(self.change_request.required_approvals, 1)
+
+    def test_new_rule_can_require_a_reason(self):
+        ApprovalRule.objects.filter(pk=self.rule.pk).update(require_reason=True)
+        with self.assertRaises(ValidationError):
+            self._amend('strict')
+        self.change_request.refresh_from_db()
+        self.assertEqual(self.change_request.revision, 1)

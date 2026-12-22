@@ -188,6 +188,14 @@ plain `TestCase` wraps every test in its *own* outer atomic, which would make
 even a *correctly* rolled-back delete poison every assertion after it — an
 artifact of the test wrapper, not of production behavior.
 
+**REST API updates work the same way.** Since 4.7.4, NetBox's
+`NetBoxModelViewSet.update()` runs retrieval, validation and save in one
+`transaction.atomic()`, so a request saved by the validator is rolled back
+with the update. For those, `gate()` also returns the `ChangeRequest` unsaved
+and `process_exception()` saves it. Inside `public.batch()` the validator
+raises a `ValidationError`, which never reaches the middleware, so there the
+request is still saved at once.
+
 The same reasoning is why auto-approved deletes and creates are handled
 differently from auto-approved updates. An auto-approved **update** calls
 `ChangeRequest.apply()`, which performs the write via a *separate*
@@ -449,6 +457,12 @@ Change requests stay in `ChangeRequest` until pruned:
 sent-back requests and applied ones with open field work. A plain ORM
 delete is enough: NetBoxModel's generic relations take the request's
 notifications, bookmarks, subscriptions, journal entries and tags with it.
+
+**Seen revisions.** The approve form's `seen` field holds the revision of
+every request it covers (`approvals.format_revisions()`), and links to it
+carry what their page showed. `approvals.approve()` compares them under the
+row lock, also when a background job makes the decision, and approves nothing
+if one differs. A request missing from `seen` counts as not seen.
 
 **Approver groups.** `ApprovalRule.approver_group` is `PROTECT`: a group a
 rule routes to can't be deleted until the rule moves to another group.

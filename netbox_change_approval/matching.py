@@ -198,7 +198,7 @@ def _matches_saved_state(model, instance, constraints):
     return _matches_new_state(stored, constraints)
 
 
-def rule_matches(rule, instance, check_new_state=False):
+def rule_matches(rule, instance, check_new_state=False, only_new_state=False):
     """
     Return True if `rule` (an ApprovalRule, or
     anything exposing .content_type_id / .content_type / .constraint) matches the
@@ -208,7 +208,8 @@ def rule_matches(rule, instance, check_new_state=False):
     `check_new_state=True` (auto-approval of an UPDATE) the in-memory values
     about to be saved must match too: a rule like {"status": "planned"} then
     auto-approves edits to a planned object that leave it planned, but not the
-    edit that changes it to active.
+    edit that changes it to active. With `only_new_state=True` (creates) only
+    the in-memory values count.
     """
     model = type(instance)
     if rule.content_type_id is not None and rule.content_type.model_class() is not model:
@@ -216,7 +217,7 @@ def rule_matches(rule, instance, check_new_state=False):
 
     constraints = _normalize_constraints(rule.constraint)
 
-    if instance.pk is None:
+    if instance.pk is None or only_new_state:
         return _matches_new_state(instance, constraints)
 
     if not _matches_saved_state(model, instance, constraints):

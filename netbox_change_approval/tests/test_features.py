@@ -11,8 +11,10 @@ from extras.models import Notification
 from users.models import Group, User
 
 from .. import features, gating, permissions, plugin_settings
-from ..models import ActionChoices, ApproverAbsence, ChangeRequest, ChangeRequestComment, StatusChoices
-from .utils import fake_request
+from ..models import (
+    ActionChoices, ApprovalRule, ApproverAbsence, ChangeRequest, ChangeRequestComment, RuleOutcomeChoices, StatusChoices,
+)
+from .utils import fake_request, seen
 
 
 class FeatureSwitchTests(TestCase):
@@ -51,13 +53,15 @@ class FeatureSwitchTests(TestCase):
 
         # A page opened before it was turned off: nothing happens.
         when = timezone.localtime(timezone.now() + timedelta(hours=2)).strftime('%Y-%m-%dT%H:%M')
-        self.client.post(self._url('approve', change_request), {'confirm': True, 'apply_at': when})
+        self.client.post(self._url('approve', change_request), {
+            'confirm': True, 'apply_at': when, 'seen': seen(change_request),
+        })
         change_request.refresh_from_db()
         self.assertEqual(change_request.status, StatusChoices.PENDING)
         self.assertIsNone(change_request.scheduled_for)
         self.assertFalse(change_request.current_approvals().exists())
 
-        self.client.post(self._url('approve', change_request), {'confirm': True})
+        self.client.post(self._url('approve', change_request), {'confirm': True, 'seen': seen(change_request)})
         change_request.refresh_from_db()
         self.assertEqual(change_request.status, StatusChoices.APPLIED)
 
@@ -167,6 +171,13 @@ class StatusChangeTests(TestCase):
 
     def test_status_change_needs_approval_when_off(self):
         plugin_settings.save(features.STATUS_CHANGES, False)
+        site = self._site()
+        site.status = 'active'
+        change_request = gating.gate(site, ActionChoices.UPDATE, fake_request(self.submitter))
+        self.assertEqual(change_request.status, StatusChoices.PENDING)
+
+    def test_needs_approval_rule_wins(self):
+        ApprovalRule.objects.create(priority=1, outcome=RuleOutcomeChoices.REQUIRE, constraint={'status': 'planned'})
         site = self._site()
         site.status = 'active'
         change_request = gating.gate(site, ActionChoices.UPDATE, fake_request(self.submitter))

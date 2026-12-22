@@ -48,9 +48,9 @@ class ApprovalRuleTable(NetBoxTable):
 #: members of the request's approver group, never on their own requests;
 #: Retract to the submitter.
 _DECISION_BUTTONS = """
-{% if record.status == "pending" %}
+{% load nbca_diff %}{% if record.status == "pending" %}
 {% if record.submitted_by_id != request.user.pk %}{% if record.nbca_can_decide %}
-<a data-nbca-modal href="{% url 'plugins:netbox_change_approval:changerequest_approve' pk=record.pk %}?return_url={{ request.get_full_path|urlencode }}"
+<a data-nbca-modal href="{% url 'plugins:netbox_change_approval:changerequest_approve' pk=record.pk %}?return_url={{ request.get_full_path|urlencode }}&amp;seen={{ record|seen_revisions }}"
    class="btn btn-sm btn-success" title="Approve"><i class="mdi mdi-check"></i></a>
 {% load nbca_features %}{% feature_on 'send_back' as send_back_on %}{% if send_back_on %}<a data-nbca-modal href="{% url 'plugins:netbox_change_approval:changerequest_sendback' pk=record.pk %}?return_url={{ request.get_full_path|urlencode }}"
    class="btn btn-sm btn-warning" title="Send back for revision"><i class="mdi mdi-undo-variant"></i></a>{% endif %}

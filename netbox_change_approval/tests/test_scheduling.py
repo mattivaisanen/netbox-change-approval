@@ -11,7 +11,7 @@ from users.models import Group, User
 
 from .. import expiry, gating, notifications, permissions, scheduling
 from ..models import ActionChoices, ChangeRequest, StatusChoices
-from .utils import fake_request
+from .utils import fake_request, seen
 
 
 class ScheduledApplyTests(TestCase):
@@ -34,7 +34,7 @@ class ScheduledApplyTests(TestCase):
         self.client.force_login(self.approver)
         return self.client.post(
             reverse('plugins:netbox_change_approval:changerequest_approve', kwargs={'pk': change_request.pk}),
-            {'confirm': True, 'apply_at': apply_at},
+            {'confirm': True, 'apply_at': apply_at, 'seen': seen(change_request)},
         )
 
     def test_scheduled_then_applied_when_due(self):
@@ -122,7 +122,7 @@ class ScheduledApplyTests(TestCase):
         self.client.force_login(other)
         self.client.post(
             reverse('plugins:netbox_change_approval:changerequest_approve', kwargs={'pk': change_request.pk}),
-            {'confirm': True, 'apply_at': ''},
+            {'confirm': True, 'apply_at': '', 'seen': seen(change_request)},
         )
         change_request.refresh_from_db()
         self.assertEqual(change_request.status, StatusChoices.PENDING)

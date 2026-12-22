@@ -7,6 +7,7 @@ from ipam.models import ASN, RIR
 from users.models import Group, ObjectPermission, User
 
 from ..models import ActionChoices, ChangeRequest, StatusChoices
+from .utils import seen
 
 
 class ReverseManyToManyTests(TestCase):
@@ -39,7 +40,7 @@ class ReverseManyToManyTests(TestCase):
         self.client.force_login(self.approver)
         self.client.post(
             reverse('plugins:netbox_change_approval:changerequest_approve', kwargs={'pk': change_request.pk}),
-            {'confirm': True},
+            {'confirm': True, 'seen': seen(change_request)},
         )
         change_request.refresh_from_db()
         self.assertEqual(change_request.status, StatusChoices.APPLIED)

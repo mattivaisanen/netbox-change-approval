@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.6.0 (2026-12-22)
+
+Changed:
+- A "Needs approval" rule now also covers edits that change only an
+  object's status. **Status changes without approval** still lets them
+  through where only the Default rule applies. If you have "Needs approval"
+  rules, expect more requests after upgrading.
+- Updating a pending new object matches the approval rules again, so the
+  request can move to another approver group, number of approvals or expiry,
+  and a rule can ask for a reason.
+- An approval counts for the version of the request that was shown. If the
+  request was updated in the meantime, nothing is approved and you are asked
+  to look at it again. Approval pages left open during the upgrade have to
+  be reloaded.
+
+Fixed:
+- Edits to a single object through the REST API are queued again on NetBox
+  4.7.4 and later. The API answered that a request had been submitted, but
+  the request was not saved.
+
 ## 0.5.9 (2026-12-07)
 
 ### New features
