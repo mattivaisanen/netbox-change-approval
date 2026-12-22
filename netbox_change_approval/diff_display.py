@@ -65,6 +65,8 @@ def _resolve_display(model, key, value, names=None):
     """
     if value is None:
         return value
+    if serialization.is_secret(key):
+        return serialization.mask_secret(key, value)
     if key in serialization.CABLE_TERMINATION_KEYS and isinstance(value, (list, tuple)):
         return _termination_names(value)
 
@@ -233,7 +235,9 @@ def mark_revision_changes(change_request, rows, names=None):
             was = before[field][side]
         else:
             was = row['old'] if action == ActionChoices.UPDATE else None
-        if was != row[side]:
+        # Two different secrets look the same once masked: compare the values.
+        secret_changed = serialization.is_secret(field) and previous.diff.get(field) != change_request.diff.get(field)
+        if was != row[side] or secret_changed:
             row['revised'] = True
             row['was'] = was
     return [now[field] for field in sorted(now)]

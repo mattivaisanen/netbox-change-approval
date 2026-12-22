@@ -284,3 +284,9 @@ class MarkDoneDialogTextTests(TestCase):
             html = self.client.get(url).content.decode()
             self.assertIn('data-nbca-confirm="Mount core &amp; &quot;edge&quot; o&#x27;neil', html, url)
             self.assertNotIn('&amp;amp;', html, url)
+
+    def test_ids_that_are_not_numbers(self):
+        self.client.force_login(self.approver)
+        url = reverse('plugins:netbox_change_approval:worksheet')
+        self.assertEqual(self.client.get(url, {'site': '²', 'rack': 'x'}).status_code, 200)
+        self.assertEqual(self.client.post(url, {'task': 'x'}).status_code, 302)

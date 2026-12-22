@@ -111,8 +111,8 @@ class ChangeRequestView(_AnyLoggedInUserCanView, generic.ObjectView):
     def get_extra_context(self, request, instance):
         batch_siblings = ChangeRequest.objects.none()
         if instance.batch_id:
-            batch_siblings = ChangeRequest.objects.filter(
-                batch_id=instance.batch_id,
+            batch_siblings = permissions.visible_change_requests(
+                request.user, ChangeRequest.objects.filter(batch_id=instance.batch_id),
             ).exclude(pk=instance.pk)
         conflict_fields, object_missing = [], False
         if instance.status == StatusChoices.PENDING and instance.action == ActionChoices.UPDATE:

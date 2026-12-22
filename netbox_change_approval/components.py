@@ -21,9 +21,13 @@ device still needs its own approval.
 Set PLUGINS_CONFIG['netbox_change_approval']['group_components_with_parent']
 to False to turn this off (each component change is its own request again).
 """
+import logging
+
 from django.core.exceptions import FieldDoesNotExist
 
 from .models import ActionChoices, StatusChoices
+
+logger = logging.getLogger('netbox_change_approval')
 
 #: Foreign keys that make an object a component of its parent.
 PARENT_FIELDS = ('device', 'virtual_machine')
@@ -196,8 +200,54 @@ def _note_change(parent_request, request):
     # with this request instead (ChangeLogLabelMiddleware).
     parent_request._nbca_log_quietly = True
     parent_request.revision += 1
-    parent_request.save(update_fields=['revision', 'last_updated'])
+    # Scheduled for the version the approvers saw, not this one (as in amend.py).
+    parent_request.scheduled_for = None
+    parent_request.save(update_fields=['revision', 'scheduled_for', 'last_updated'])
     notifications.request_updated(parent_request)
+
+
+def others_objects_inside(created):
+    """
+    Objects that deleting `created` (the object of a pending create) would also
+    delete although they aren't part of its request, so nobody would have
+    decided about them. Raises ProtectedError or RestrictedError when Django
+    wouldn't delete it at all.
+
+    Part of the request are the components of a new device or VM, unless they
+    are older than it or have a request of their own. Rows of models that
+    never need approval (cable ends, assignments, ...) just follow.
+    """
+    from django.db.models.deletion import Collector
+
+    from core.models import ObjectType
+
+    from .discovery import is_gated_model
+    from .models import ChangeRequest
+
+    collector = Collector(using=created._state.db, origin=created)
+    collector.collect([created])
+    found = [obj for objects in collector.data.values() for obj in objects]
+    for queryset in collector.fast_deletes:
+        if is_gated_model(queryset.model):
+            found.extend(queryset)
+    by_model = {}
+    for obj in found:
+        if obj != created and is_gated_model(type(obj)):
+            by_model.setdefault(type(obj), []).append(obj)
+    others = []
+    for model, objects in by_model.items():
+        # Objects with a request of their own, open or approved.
+        decided = set(ChangeRequest.objects.filter(
+            content_type=ObjectType.objects.get_for_model(model), object_id__in=[obj.pk for obj in objects],
+            status__in=(StatusChoices.PENDING, StatusChoices.APPLIED),
+        ).values_list('object_id', flat=True))
+        others.extend(
+            obj for obj in objects
+            if obj.pk in decided
+            or (type(created), created.pk) not in _parents(obj)
+            or (obj.created and created.created and obj.created < created.created)
+        )
+    return others
 
 
 def component_summary(change_request):
@@ -301,7 +351,8 @@ class ChangeLogLabelMiddleware:
             try:
                 label_changes(request, parents)
             except Exception:
-                pass  # a label is never worth breaking the response
+                # A label is never worth breaking the response.
+                logger.exception('Could not label change log entries')
         return response
 
 

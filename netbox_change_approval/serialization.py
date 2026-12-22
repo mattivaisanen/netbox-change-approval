@@ -17,6 +17,7 @@ a concrete field or a many-to-many field (including custom_field_data, which
 is a plain JSONField) is covered.
 """
 import json
+import re
 from datetime import date, datetime, time
 from decimal import Decimal
 from uuid import UUID
@@ -34,6 +35,36 @@ from django.db.models.fields.files import FieldFile
 #: and json.dumps() has no idea what to do with one.
 _JSON_NATIVE_TYPES = (type(None), str, int, float, bool, dict, list)
 _ENCODER_HANDLED_TYPES = (Decimal, date, datetime, time, UUID)
+
+
+#: Fields holding a password or shared key: NetBox's own, and any field of a
+#: plugin named like one. The request keeps the value, because applying it
+#: needs it, but pages, the API, webhooks and the change log show SECRET_MASK.
+_SECRET_FIELD = re.compile(
+    r'(^|_)(password|passwd|passphrase|secret|psk|preshared_key|auth_key|private_key|api_key)$', re.IGNORECASE,
+)
+SECRET_MASK = '********'
+
+
+def is_secret(key):
+    return bool(_SECRET_FIELD.search(key))
+
+
+def mask_secret(key, value):
+    """`value` as it may be shown: a secret that is set becomes stars."""
+    return SECRET_MASK if is_secret(key) and value not in (None, '') else value
+
+
+def masked_diff(diff):
+    """A copy of ChangeRequest.diff with secrets masked, for everything that
+    leaves the plugin (API, webhooks, change log)."""
+    if not isinstance(diff, dict):
+        return diff
+    return {
+        key: {side: mask_secret(key, v) for side, v in value.items()} if isinstance(value, dict)
+        else mask_secret(key, value)
+        for key, value in diff.items()
+    }
 
 
 def _json_safe(value):

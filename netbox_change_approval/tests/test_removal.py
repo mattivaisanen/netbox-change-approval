@@ -1,6 +1,6 @@
 """
 What core NetBox looks like once this plugin is removed, with and without
-running `prepare_uninstall` first.
+running `prepare_change_approval_uninstall` first.
 
 The plugin can't really be uninstalled inside a test run, so removal is
 simulated: rows this plugin leaves behind are created while it is installed,
@@ -215,20 +215,19 @@ class RemovalLeftoversTest(TestCase):
         return broken
 
     def test_pages_break_without_prepare_uninstall(self):
-        """Documents why prepare_uninstall exists: without it, these core
+        """Documents why the uninstall command exists: without it, these core
         pages fail once the plugin is gone."""
         broken = self._broken_pages()
         for url in ('/', '/user/notifications/', '/user/bookmarks/', '/user/subscriptions/', '/core/changelog/',
-                    '/extras/journal-entries/', '/api/core/object-changes/', f'/extras/tags/{self.tag.pk}/',
-                    f'/extras/custom-fields/{self.mixed_field.pk}/'):
+                    '/extras/journal-entries/', '/api/core/object-changes/', f'/extras/tags/{self.tag.pk}/'):
             self.assertTrue(any(line.startswith(f'{url}:') for line in broken), f'{url} expected broken: {broken}')
 
     def test_pages_work_after_prepare_uninstall(self):
-        call_command('prepare_uninstall', '--noinput', stdout=StringIO())
+        call_command('prepare_change_approval_uninstall', '--noinput', stdout=StringIO())
         self.assertEqual(self._broken_pages(), [])
 
     def test_prepare_uninstall_keeps_core_objects_also_used_elsewhere(self):
-        call_command('prepare_uninstall', '--noinput', stdout=StringIO())
+        call_command('prepare_change_approval_uninstall', '--noinput', stdout=StringIO())
         site_type = ObjectType.objects.get_for_model(Site)
         self.assertEqual([o.pk for o in self.mixed_field.object_types.all()], [site_type.pk])
         self.assertEqual([o.pk for o in self.mixed_permission.object_types.all()], [site_type.pk])

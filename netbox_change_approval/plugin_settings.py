@@ -22,6 +22,7 @@ plugin's own models, which are never gated (discovery.py).
 """
 from dataclasses import dataclass, field
 
+from django.core.checks import Warning, register
 from django.db import connection
 from django.utils.translation import gettext_lazy as _
 
@@ -289,3 +290,55 @@ def reset(key):
 
 def _after_change(key):
     """Hook for settings that need more than a fresh read when they change."""
+
+
+def _is_whole_number(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+@register()
+def check_settings(app_configs, **kwargs):
+    """
+    Warns about wrong values in configuration.py. Runs with manage.py commands
+    such as migrate, without database queries. The plugin itself falls back to
+    a safe value when it reads a wrong one.
+    """
+    from django.apps import apps
+
+    from . import config, message_template
+
+    problems = []
+
+    def warn(key, text):
+        problems.append(Warning(f'{key} {text}', id=f'{APP}.{key}'))
+
+    defaults = config.default_settings
+    for key in defaults:
+        value = config_value(key)
+        if isinstance(defaults[key], bool):
+            if not isinstance(value, bool):
+                warn(key, 'must be True or False.')
+        elif key in ('background_threshold', 'expire_pending_after_days'):
+            if value is not None and not _is_whole_number(value):
+                warn(key, 'must be a whole number or None.')
+        elif key == 'exempt_models':
+            if not isinstance(value, (list, tuple, set)):
+                warn(key, "must be a list such as ['dcim.cable'].")
+                continue
+            for label in value:
+                try:
+                    apps.get_model(label)
+                except (LookupError, ValueError, AttributeError):
+                    warn(key, f'has {label!r}, which is not an object type in this NetBox.')
+        elif key == 'pending_row_style':
+            styles = [style for style, _label in BY_KEY[key].choices]
+            if value not in styles:
+                warn(key, f'must be one of: {", ".join(styles)}.')
+        elif not isinstance(value, str) and value is not None:
+            warn(key, 'must be text.')
+        elif key == 'webhook_message':
+            try:
+                message_template.check(value)
+            except ValueError as error:
+                warn(key, f'has an error: {error}')
+    return problems

@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from django.contrib.contenttypes.models import ContentType
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from dcim.models import Device, DeviceRole, DeviceType, Interface, InterfaceTemplate, Manufacturer, Site
 from ipam.models import IPAddress
@@ -56,6 +59,14 @@ class ComponentsOfPendingDeviceTests(TestCase):
     def test_template_interfaces_have_no_requests_of_their_own(self):
         interface_ct = ContentType.objects.get_for_model(Interface)
         self.assertFalse(ChangeRequest.objects.filter(content_type=interface_ct).exists())
+
+    def test_component_change_cancels_the_schedule(self):
+        when = timezone.now() + timedelta(hours=1)
+        ChangeRequest.objects.filter(pk=self.device_request.pk).update(scheduled_for=when)
+        self.interface.description = 'uplink'
+        self._gate(self.interface, ActionChoices.UPDATE, self.alice)
+        self.device_request.refresh_from_db()
+        self.assertIsNone(self.device_request.scheduled_for)
 
     def test_submitter_edit_folds_into_device_request(self):
         self.interface.description = 'uplink'

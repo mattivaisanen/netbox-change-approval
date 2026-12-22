@@ -17,6 +17,7 @@ from netbox.api.fields import ChoiceField
 from netbox.api.serializers import BaseModelSerializer
 
 from ..models import ActionChoices, ApprovalRule, ChangeRequest, ChangeRequestApproval, StatusChoices
+from ..serialization import masked_diff
 
 
 def _user(user):
@@ -62,6 +63,7 @@ class ChangeRequestSerializer(_NestableMixin, serializers.ModelSerializer):
     last_comment = serializers.SerializerMethodField()
     message = serializers.SerializerMethodField()
     revision_changes = serializers.SerializerMethodField()
+    diff = serializers.SerializerMethodField()
 
     class Meta:
         model = ChangeRequest
@@ -100,6 +102,9 @@ class ChangeRequestSerializer(_NestableMixin, serializers.ModelSerializer):
         )
         brief_fields = ('id', 'display', 'url', 'object_type', 'object_repr', 'action', 'status')
         read_only_fields = fields
+
+    def get_diff(self, obj):
+        return masked_diff(obj.diff)
 
     def get_display(self, obj):
         return str(obj)
@@ -230,6 +235,7 @@ class ChangeRequestAPISerializer(BaseModelSerializer):
     # prefetches those rows for a whole page at once.
     approver_group = serializers.SerializerMethodField()
     auto_approved_by_rule = serializers.SerializerMethodField()
+    diff = serializers.SerializerMethodField()
 
     class Meta:
         model = ChangeRequest
@@ -242,6 +248,9 @@ class ChangeRequestAPISerializer(BaseModelSerializer):
         )
         brief_fields = ('id', 'url', 'display', 'object_type', 'object_repr', 'action', 'status')
         read_only_fields = fields
+
+    def get_diff(self, obj) -> dict:
+        return masked_diff(obj.diff)
 
     def get_object_type(self, obj) -> str | None:
         return f'{obj.content_type.app_label}.{obj.content_type.model}' if obj.content_type_id else None

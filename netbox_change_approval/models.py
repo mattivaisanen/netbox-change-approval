@@ -712,6 +712,16 @@ class ChangeRequest(KeepsUserNames, NetBoxModel):
         entry.user_name = self.submitted_by.username
         return ['user', 'user_name']
 
+    def serialize_object(self, exclude=None):
+        """What NetBox's change log and event rules store of this request."""
+        from .serialization import masked_diff
+
+        data = super().serialize_object(exclude=exclude)
+        for name in ('diff', 'previous_diff'):
+            if name in data:
+                data[name] = masked_diff(data[name])
+        return data
+
     def to_objectchange(self, action):
         from core.choices import ObjectChangeActionChoices
         from netbox.context import current_request
@@ -835,13 +845,21 @@ class ChangeRequest(KeepsUserNames, NetBoxModel):
     def _remove_created_object(self):
         """Delete the object a pending create wrote (rejected, sent back,
         withdrawn, expired). Raises CreatedObjectInUse when other objects
-        depend on it through protected links (a device in a new rack)."""
+        depend on it through protected links (a device in a new rack), or would
+        be deleted with it without being part of this request (a location
+        someone added to a new site)."""
         from django.db.models import ProtectedError, RestrictedError
 
+        from . import components
         from .exceptions import CreatedObjectInUse
 
+        created = self.content_type.model_class().objects.filter(pk=self.object_id)
         try:
-            self.content_type.model_class().objects.filter(pk=self.object_id).delete()
+            instance = created.first()
+            others = components.others_objects_inside(instance) if instance is not None else []
+            if others:
+                raise CreatedObjectInUse(self.object_repr, others)
+            created.delete()
         except ProtectedError as e:
             raise CreatedObjectInUse(self.object_repr, e.protected_objects)
         except RestrictedError as e:

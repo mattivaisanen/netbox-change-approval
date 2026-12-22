@@ -12,9 +12,13 @@ one extra CSS rule to the SVG's own embedded <style> (it already builds one
 this way from STATIC_ROOT/rack_elevation.css), and wrap _draw_device() to draw
 an extra unfilled rect on top of any device with a pending ChangeRequest.
 """
+import logging
+
 from core.models import ObjectType
 
 from .models import ActionChoices, ChangeRequest, StatusChoices
+
+logger = logging.getLogger('netbox_change_approval')
 
 #: The elevation is a separate SVG document (see module docstring): NetBox's
 #: page variables such as --tblr-warning don't reach it. So the SVG gets its
@@ -106,7 +110,8 @@ def patch_rack_elevation_svg():
         try:
             _draw_requested_moves(self, face, Rect)
         except Exception:
-            pass  # never break the elevation over a preview
+            # Never break the elevation over a preview.
+            logger.exception('Could not draw the pending changes of a rack')
 
     RackElevationSVG._setup_drawing = _setup_drawing
     RackElevationSVG._draw_device = _draw_device

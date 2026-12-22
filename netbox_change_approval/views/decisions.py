@@ -369,7 +369,7 @@ class _BulkDecisionView(_PopupRedirectMixin, ConditionalLoginRequiredMixin, View
             return queue.filter(
                 pk__in=filtersets.ChangeRequestFilterSet(request.GET, queue, request=request).qs.values('pk'),
             )
-        return queue.filter(pk__in=[pk for pk in request.POST.getlist('pk') if str(pk).isdigit()])
+        return queue.filter(pk__in=[pk for pk in request.POST.getlist('pk') if str(pk).isdecimal()])
 
     @staticmethod
     def _groups(selected):

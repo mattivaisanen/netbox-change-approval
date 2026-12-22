@@ -9,6 +9,14 @@ from .. import permissions
 from ..models import ChangeRequest, StatusChoices
 
 
+def _from_id(source, value):
+    """The object with this id from the address or a form, or None (also for
+    an id that isn't a number). `source`: a model or a queryset."""
+    if not (value or '').isdecimal():
+        return None
+    return getattr(source, 'objects', source).filter(pk=value).first()
+
+
 class WorkSheetView(ConditionalLoginRequiredMixin, View):
     """Field work sheet (worksheet.py): physical jobs from applied requests,
     per site and rack, to tick off on site."""
@@ -25,14 +33,8 @@ class WorkSheetView(ConditionalLoginRequiredMixin, View):
         # Only jobs from requests this user may see (object view permissions).
         visible = permissions.visible_change_requests(request.user, ChangeRequest.objects.all())
         tasks = open_tasks().filter(change_request__in=visible)
-        site = (
-            Site.objects.filter(pk=request.GET.get('site') or None).first()
-            if request.GET.get('site', '').isdigit()
-            else None
-        )
-        rack = (
-            Rack.objects.filter(pk=request.GET.get('rack')).first() if request.GET.get('rack', '').isdigit() else None
-        )
+        site = _from_id(Site, request.GET.get('site'))
+        rack = _from_id(Rack, request.GET.get('rack'))
         done = WorkTask.objects.filter(
             change_request__status=StatusChoices.APPLIED, done_at__isnull=False, change_request__in=visible,
         )
@@ -60,7 +62,7 @@ class WorkSheetView(ConditionalLoginRequiredMixin, View):
         if not request.user.is_authenticated:
             return redirect(reverse('login'))
         visible = permissions.visible_change_requests(request.user, ChangeRequest.objects.all())
-        task = WorkTask.objects.filter(pk=request.POST.get('task') or 0, change_request__in=visible).first()
+        task = _from_id(WorkTask.objects.filter(change_request__in=visible), request.POST.get('task'))
         if task is not None:
             if request.POST.get('undo'):
                 task.done_by, task.done_at, task.done_by_name = None, None, ''

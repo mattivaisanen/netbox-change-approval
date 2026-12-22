@@ -29,9 +29,9 @@ def _perm_name(model, action):
     return f'{model._meta.app_label}.{action}_{model._meta.model_name}'
 
 
-def _bypass_constraints(user, perm):
+def _grant_constraints(user, perm):
     """
-    The constraint sets of every bypass grant `user` holds for `perm`, read from
+    The constraint sets of every grant `user` holds for `perm`, read from
     NetBox's own permission backend (the same lists user.has_perm() filters on).
     Returns None when no configured backend exposes them.
     """
@@ -104,7 +104,7 @@ def has_bypass(user, instance, check_new_state=False):
     if instance.pk is not None and not check_new_state:
         return True
 
-    constraints = _bypass_constraints(user, perm)
+    constraints = _grant_constraints(user, perm)
     if constraints is None:
         # No NetBox permission backend to read constraints from; nothing more
         # we can check. has_perm() above already passed.
@@ -112,14 +112,27 @@ def has_bypass(user, instance, check_new_state=False):
     return _matches_bypass_in_memory(user, instance, constraints)
 
 
+def _views_every_object(user, perm):
+    """
+    Whether `perm` (a view permission) covers every object of its type: exempt
+    in NetBox's settings, or granted without constraints. Used when the object
+    no longer exists, so its own values can't be checked any more.
+    """
+    from utilities.permissions import permission_is_exempt
+
+    if permission_is_exempt(perm):
+        return True
+    constraints = _grant_constraints(user, perm)
+    return constraints is not None and any(not c for c in constraints)
+
+
 def _viewable_requests_q(user, queryset):
     """
     A filter for the requests in `queryset` whose object this user may view
     in NetBox, the same way can_view_change_request() checks one request:
-    model-level "view" permission (or EXEMPT_VIEW_PERMISSIONS), narrowed by
-    the permission's constraints while the object exists. Without the
-    constraints, someone allowed to see only tenant A's devices saw every
-    device request in the list.
+    "view" permission (or EXEMPT_VIEW_PERMISSIONS), narrowed by the
+    permission's constraints. Once the object is gone, only a permission
+    without constraints counts.
     """
     from django.contrib.contenttypes.models import ContentType
     from django.db.models import Q
@@ -127,19 +140,15 @@ def _viewable_requests_q(user, queryset):
     ct_ids = queryset.order_by().values_list('content_type_id', flat=True).distinct()
     q = Q(pk__in=[])
     for ct in ContentType.objects.filter(pk__in=list(ct_ids)):
-        if not user.has_perm(f'{ct.app_label}.view_{ct.model}'):
+        perm = f'{ct.app_label}.view_{ct.model}'
+        if not user.has_perm(perm):
             continue
-        model = ct.model_class()
-        restrict = getattr(getattr(model, 'objects', None), 'restrict', None)
-        if model is None or restrict is None:
+        if _views_every_object(user, perm):
             q |= Q(content_type_id=ct.pk)
             continue
-        q |= Q(content_type_id=ct.pk) & (
-            Q(object_id__isnull=True)
-            | Q(object_id__in=restrict(user, 'view').values('pk'))
-            # Object deleted since: model-level permission decides.
-            | ~Q(object_id__in=model.objects.values('pk'))
-        )
+        restrict = getattr(getattr(ct.model_class(), 'objects', None), 'restrict', None)
+        if restrict is not None:
+            q |= Q(content_type_id=ct.pk, object_id__in=restrict(user, 'view').values('pk'))
     return q
 
 
@@ -165,8 +174,9 @@ def visible_change_requests(user, queryset):
 
 
 def can_view_change_request(user, change_request):
-    """Single-request check, including object-level permission constraints
-    (e.g. "view VPN tunnels of tenant X only") when the object still exists."""
+    """Single-request check, the same as _viewable_requests_q() for a list:
+    includes the constraints of the view permission (e.g. "view VPN tunnels of
+    tenant X only")."""
     if not user.is_authenticated:
         return False
     if user.is_superuser or change_request.submitted_by_id == user.pk:
@@ -174,16 +184,14 @@ def can_view_change_request(user, change_request):
     if change_request.approver_group_id and change_request.approver_group_id in _decide_group_ids(user):
         return True
     ct = change_request.content_type
-    if not user.has_perm(f'{ct.app_label}.view_{ct.model}'):
+    perm = f'{ct.app_label}.view_{ct.model}'
+    if not user.has_perm(perm):
         return False
-    model = ct.model_class()
-    if model is None or change_request.object_id is None:
+    if _views_every_object(user, perm):
         return True
-    if not model.objects.filter(pk=change_request.object_id).exists():
-        return True  # object deleted since; model-level permission decides
-    restrict = getattr(model.objects, 'restrict', None)
-    if restrict is None:
-        return True
+    restrict = getattr(getattr(ct.model_class(), 'objects', None), 'restrict', None)
+    if restrict is None or change_request.object_id is None:
+        return False
     return restrict(user, 'view').filter(pk=change_request.object_id).exists()
 
 

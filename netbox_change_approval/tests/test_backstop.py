@@ -193,3 +193,22 @@ class ChangedAfterValidationTests(TestCase):
         obj.refresh_from_db()
         self.assertEqual(obj.description, '')
         self.assertTrue(ChangeRequest.objects.filter(object_id=obj.pk, status='pending').exists())
+
+
+class NoUserTests(TestCase):
+    """manage.py commands and nbshell have no user: nothing needs approval."""
+
+    def test_edits_and_deletes_go_through(self):
+        obj = Manufacturer.objects.create(name='Acme', slug='acme')
+        obj.description = 'from a script'
+        obj.full_clean()
+        obj.save()
+        obj.refresh_from_db()
+        self.assertEqual(obj.description, 'from a script')
+        obj.description = 'plain save'
+        obj.save()
+        obj.refresh_from_db()
+        self.assertEqual(obj.description, 'plain save')
+        obj.delete()
+        self.assertFalse(Manufacturer.objects.exists())
+        self.assertFalse(ChangeRequest.objects.exists())

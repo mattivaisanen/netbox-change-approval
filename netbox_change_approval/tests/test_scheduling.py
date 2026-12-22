@@ -113,7 +113,11 @@ class ScheduledApplyTests(TestCase):
         when = timezone.localtime(timezone.now() + timedelta(hours=2)).strftime('%Y-%m-%dT%H:%M')
         self._approve(change_request, when)
         ChangeRequest.objects.filter(pk=change_request.pk).update(revision=2)
-        self.assertEqual(scheduling.apply_due(now=timezone.now() + timedelta(hours=3)), 0)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(scheduling.apply_due(now=timezone.now() + timedelta(hours=3)), 0)
+        self.assertTrue(Notification.objects.filter(
+            user=self.submitter, event_type=notifications.SCHEDULE_FAILED,
+        ).exists())
         change_request.refresh_from_db()
         self.assertEqual(change_request.status, StatusChoices.PENDING)
         self.assertIsNone(change_request.scheduled_for)

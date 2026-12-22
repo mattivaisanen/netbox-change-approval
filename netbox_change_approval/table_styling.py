@@ -7,7 +7,11 @@ reasoning and the risk this carries — there is no PluginTemplateExtension hook
 for per-row list content (list_buttons() only adds buttons near the Add/Import
 controls — see template_content.py's own list-view badge for that half of this).
 """
+import logging
+
 from django_tables2.utils import call_with_appropriate
+
+logger = logging.getLogger('netbox_change_approval')
 
 #: A yellow outline, not a filled background (Bootstrap's own `table-warning`
 #: fills the row, which read as too heavy next to the list-view badge's
@@ -182,7 +186,7 @@ def patch_netbox_table():
         try:
             _highlight_pending_rows(self)
         except Exception:
-            pass
+            logger.exception('Could not mark pending rows in a table')
 
     NetBoxTable.configure = _configure
     _patched = True
