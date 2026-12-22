@@ -25,6 +25,10 @@ Changed:
 - The dates on the Away page use NetBox's date picker.
 - All colors come from NetBox's theme, also in rack elevations and on the
   printed work sheet.
+- The approval inbox tells superusers when no approver group is set, with a
+  link to set it.
+- Without an approver group, people who submit a change read that an
+  administrator decides it, instead of the name of a group that is not set.
 
 Fixed:
 - "Decided together with" on a request page lists only requests you may see.

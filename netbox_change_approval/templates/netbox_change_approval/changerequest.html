@@ -161,7 +161,7 @@
         {% for rule in policy_rules %}
         <tr>
           <td>{% if rule.rule %}{{ rule.rule|linkify }}{% else %}{{ rule.name }}{% endif %}
-            <div class="text-muted small">{% blocktrans count counter=rule.need %}{{ counter }} approval from {% plural %}{{ counter }} approvals from {% endblocktrans %}{{ rule.group|default:_("the default approver group") }}</div></td>
+            <div class="text-muted small">{% blocktrans count counter=rule.need %}{{ counter }} approval from {% plural %}{{ counter }} approvals from {% endblocktrans %}{{ rule.group|default:_("an administrator") }}</div></td>
           <td class="text-nowrap">
             {% if rule.satisfied %}<span class="text-success"><i class="mdi mdi-check-circle"></i></span>{% else %}<span class="text-danger"><i class="mdi mdi-close-circle"></i></span>{% endif %}
             <span class="text-muted small">{{ rule.have }}/{{ rule.need }}</span>

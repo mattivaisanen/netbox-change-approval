@@ -5,9 +5,20 @@ from django.views.generic import View
 
 from utilities.views import ConditionalLoginRequiredMixin, register_model_view
 
-from .. import inbox
+from .. import gating, inbox
 from ..diff_display import _diff_rows, mark_revision_changes, prefetch_display_names
-from ..models import ChangeRequest
+from ..models import ApprovalRule, ChangeRequest
+
+
+def _set_group_url(user):
+    """Where a superuser sets the missing default approver group, else None."""
+    if not user.is_superuser or gating._default_approver_group() is not None:
+        return None
+    rule = ApprovalRule.get_default()
+    if rule is None:
+        return None
+    inbox_url = reverse('plugins:netbox_change_approval:changerequest_inbox')
+    return f"{reverse('plugins:netbox_change_approval:approvalrule_edit', args=[rule.pk])}?return_url={inbox_url}"
 
 
 def _with_param(request, name, value):
@@ -65,6 +76,7 @@ class InboxView(ConditionalLoginRequiredMixin, View):
             field_work = list(field_work.order_by('site__name', 'rack__name', 'pk')[:50])
         return render(request, 'netbox_change_approval/inbox.html', {
             'sections': sections,
+            'set_group_url': _set_group_url(user),
             'inbox_count': sum(s['total'] for s in sections if s['counted']),
             'field_work': field_work,
             'field_work_total': field_work_total,

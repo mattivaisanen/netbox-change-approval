@@ -147,6 +147,9 @@ at the top opens the full list. If field work is on, the inbox also has a
 **Your Field Work** section (see "Field work" below). (This page replaced the old
 **My Requests** page; old links to it open the inbox.)
 
+While no approver group is set, only superusers can decide requests. The inbox
+then shows them a notice with a link to set the group.
+
 ## Change sets
 
 Some jobs touch many objects: a new switch, its cables, its IP addresses and
