@@ -33,3 +33,14 @@ def has_revised(rows):
     """Whether any row changed since the previous revision (see
     views.mark_revision_changes)."""
     return any(row.get('revised') for row in rows or ())
+@register.filter
+def seen_revisions(change_requests):
+    """For a link to the approve page: which revision of each request this
+    page shows, so an update made since then is noticed. Takes one request or
+    a list; a long list is cut short (approvals.MAX_LINK_REVISIONS)."""
+    from ..approvals import MAX_LINK_REVISIONS, format_revisions
+    from ..models import ChangeRequest
+
+    if isinstance(change_requests, ChangeRequest):
+        change_requests = [change_requests]
+    return format_revisions(list(change_requests or ())[:MAX_LINK_REVISIONS])

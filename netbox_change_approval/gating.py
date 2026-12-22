@@ -106,18 +106,19 @@ def gate(instance, action, request):
 def _gate(instance, action, request):
     """
     Returns None if the write should proceed exactly as given: bypass granted, a
-    true no-op update, an update that only changes the status (see
-    _status_only), we're already inside ChangeRequest.apply(), an
-    auto-approval rule matched (the request is logged as applied and the write
+    true no-op update, an update that only changes the status and that no
+    "Needs approval" rule covers (see _status_only), we're already inside
+    ChangeRequest.apply(), an auto-approval rule matched (the request is logged as applied and the write
     already in flight is the approved one), or — for CREATE
     specifically, even when *not* auto-approved — see "CREATE is different"
     below.
 
     Otherwise returns a ChangeRequest the caller must abort the write for:
-    - UPDATE: returned *saved* (safe — this runs before any
+    - UPDATE from a form: returned *saved* (safe — this runs before any
       transaction.atomic() the view opens; see DEVELOPER.md). Inside a bulk
       action (context.batch_collector set) it's returned *unsaved* instead —
-      see bulk.py.
+      see bulk.py. So is one from the REST API, which validates inside its
+      own transaction: ChangeApprovalMiddleware.process_exception saves it.
     - DELETE, not auto-approved: returned *unsaved*. This runs inside NetBox's
       delete-collector's own transaction.atomic() (netbox/models/deletion.py),
       which the caller is about to roll back by raising — anything saved here
@@ -186,7 +187,7 @@ def _gate(instance, action, request):
         diff = serialization.snapshot_update(old_instance, instance)
         if not diff:
             return None  # nothing actually changed — let the no-op save through
-        if _status_only(diff):
+        if _status_only(diff) and not _needs_approval_by_rule(rule):
             return None  # a status change (planned -> active, ...) needs no approval
     elif action == ActionChoices.DELETE:  # what is being removed, for the record
         diff = serialization.snapshot_delete(instance)
@@ -201,11 +202,6 @@ def _gate(instance, action, request):
         diff=diff,
         submitted_by=user,
         batch_id=current_batch.get(),
-        approver_group=(
-            rule.approver_group
-            if rule is not None and rule.outcome == RuleOutcomeChoices.REQUIRE and rule.approver_group_id
-            else _default_approver_group()
-        ),
     )
     from .approvals import apply_rule_settings
     apply_rule_settings(change_request, rule)
@@ -260,8 +256,30 @@ def _gate(instance, action, request):
         # bulk.BatchCollector saves the request after that. See bulk.py.
         return change_request
 
+    if current_batch.get() is None and _is_api_web_request(request):
+        # NetBox runs a REST API update in one transaction, which the caller is
+        # about to roll back by raising. The middleware saves the request after
+        # that, as for deletes.
+        return change_request
+
     change_request.save()
     return change_request
+
+
+def _is_api_web_request(request):
+    """Whether this is a REST API call answered by the middleware. Background
+    jobs carry a stand-in request, which the middleware never sees."""
+    from django.http import HttpRequest
+
+    from utilities.api import is_api_request
+
+    return isinstance(request, HttpRequest) and is_api_request(request)
+
+
+def _needs_approval_by_rule(rule):
+    """Whether a "Needs approval" rule someone added decides the change, rather
+    than the Default rule."""
+    return rule is not None and not rule.is_default and rule.outcome == RuleOutcomeChoices.REQUIRE
 
 
 def _status_only(diff):

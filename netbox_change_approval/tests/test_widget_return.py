@@ -4,6 +4,7 @@ from django.urls import reverse
 from ..models import ChangeRequest, StatusChoices
 from ..widgets import ApprovalsWidget
 from .test_approval_features import _Base
+from .utils import seen
 
 
 class WidgetStaysOnDashboardTests(_Base):
@@ -35,7 +36,7 @@ class WidgetStaysOnDashboardTests(_Base):
 
     def test_approve_lands_on_dashboard(self):
         self.client.force_login(self.alice)
-        response = self.client.post(self._url('approve'), {'confirm': True, 'return_url': '/'})
+        response = self.client.post(self._url('approve'), {'confirm': True, 'seen': seen(self.change_request), 'return_url': '/'})
         self.assertRedirects(response, '/', fetch_redirect_response=False)
 
     def test_send_back_lands_on_dashboard(self):
@@ -65,7 +66,7 @@ class WidgetStaysOnDashboardTests(_Base):
 
     def test_foreign_return_url_ignored(self):
         self.client.force_login(self.alice)
-        response = self.client.post(self._url('approve'), {'confirm': True, 'return_url': 'https://example.com/'})
+        response = self.client.post(self._url('approve'), {'confirm': True, 'seen': seen(self.change_request), 'return_url': 'https://example.com/'})
         self.assertNotIn('example.com', response.url)
 
 
@@ -91,7 +92,7 @@ class WidgetDecidesInPlaceTests(_Base):
         self.assertEqual(html.count('data-nbca-modal data-nbca-inplace'), 3)
 
     def test_approve_answers_with_message(self):
-        response = self.client.post(self._url('approve'), {'confirm': True, 'return_url': '/'}, **self.INPLACE)
+        response = self.client.post(self._url('approve'), {'confirm': True, 'seen': seen(self.change_request), 'return_url': '/'}, **self.INPLACE)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers.get('X-NBCA-Done'), '1')
         self.assertContains(response, 'django-messages')
@@ -113,12 +114,12 @@ class WidgetDecidesInPlaceTests(_Base):
 
     def test_failure_still_moves_to_request(self):
         ChangeRequest.objects.filter(pk=self.change_request.pk).update(status=StatusChoices.REJECTED)
-        response = self.client.post(self._url('approve'), {'confirm': True, 'return_url': '/'}, **self.INPLACE)
+        response = self.client.post(self._url('approve'), {'confirm': True, 'seen': seen(self.change_request), 'return_url': '/'}, **self.INPLACE)
         self.assertIsNone(response.headers.get('X-NBCA-Done'))
         self.assertEqual(response.headers.get('HX-Redirect'), self.change_request.get_absolute_url())
 
     def test_without_in_place_header_redirect_unchanged(self):
         response = self.client.post(
-            self._url('approve'), {'confirm': True, 'return_url': '/'}, HTTP_HX_REQUEST='true',
+            self._url('approve'), {'confirm': True, 'seen': seen(self.change_request), 'return_url': '/'}, HTTP_HX_REQUEST='true',
         )
         self.assertEqual(response.headers.get('HX-Redirect'), '/')

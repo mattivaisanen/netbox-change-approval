@@ -80,7 +80,7 @@
                 data-bs-target="#nbca-wq-{{ cr.pk }}" aria-expanded="false" aria-controls="nbca-wq-{{ cr.pk }}"
                 title="{% trans 'Show details' %}"><i class="mdi mdi-chevron-down"></i></button>
         {% if can_decide %}
-        <a data-nbca-modal data-nbca-inplace href="{% url 'plugins:netbox_change_approval:changerequest_approve' pk=cr.pk %}?return_url=/"
+        <a data-nbca-modal data-nbca-inplace href="{% url 'plugins:netbox_change_approval:changerequest_approve' pk=cr.pk %}?return_url=/&amp;seen={{ item.members|seen_revisions }}"
            class="btn btn-sm btn-success" title="{% trans "Approve" %}"><i class="mdi mdi-check"></i></a>
         {% if send_back_on %}<a data-nbca-modal data-nbca-inplace href="{% url 'plugins:netbox_change_approval:changerequest_sendback' pk=cr.pk %}?return_url=/"
            class="btn btn-sm btn-warning" title="{% trans "Send back for revision" %}"><i class="mdi mdi-undo-variant"></i></a>{% endif %}

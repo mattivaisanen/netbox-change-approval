@@ -353,7 +353,12 @@ class ApprovalRule(BaseMatchRule):
         check_new_state = (
             action == AutoApprovalActionChoices.UPDATE and self.outcome != RuleOutcomeChoices.REQUIRE
         )
-        return rule_matches(self, instance, check_new_state=check_new_state)
+        # A pending new object is saved already, but its submitter may be
+        # changing it (amend.py): the new values decide, as when it was added.
+        return rule_matches(
+            self, instance, check_new_state=check_new_state,
+            only_new_state=action == AutoApprovalActionChoices.CREATE,
+        )
 
 
 def combine_activity_message(existing, ours):

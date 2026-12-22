@@ -9,6 +9,7 @@ from users.models import Group, ObjectPermission, User
 
 from .. import inbox, permissions
 from ..models import ChangeRequest, ChangeSet, StatusChoices
+from .utils import seen
 
 PLUGINS_CONFIG_OFF = {
     'netbox_change_approval': {
@@ -73,7 +74,7 @@ class ChangeSetTests(TestCase):
         self.client.force_login(self.approver)
         self.client.post(
             reverse('plugins:netbox_change_approval:changerequest_approve', kwargs={'pk': requests[0].pk}),
-            {'confirm': True},
+            {'confirm': True, 'seen': seen(*requests)},
         )
         for vendor in self.vendors:
             vendor.refresh_from_db()

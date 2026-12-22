@@ -5,8 +5,9 @@ While a request waits for approval its object is locked, but not for the
 person who submitted it: they can open the object's normal edit page, change
 it again and press "Update request" (the Save button, renamed). That updates
 the same request: its changes are replaced, the revision goes up by one,
-approvals so far start over, and the approvers are notified again. Everyone
-else is still blocked.
+approvals so far start over, and the approvers are notified again. The rules
+are matched again too, so the request can move to another approver group.
+Everyone else is still blocked.
 
 - Pending edit: the edit page opens with the values the submitter asked for
   (not the current, unchanged ones), so they edit their request rather than
@@ -23,7 +24,7 @@ from django.contrib import messages
 from django.http import HttpResponseRedirect, QueryDict
 from django.utils.translation import gettext as _
 
-from .models import ActionChoices, StatusChoices
+from .models import ActionChoices, RuleOutcomeChoices, StatusChoices
 
 #: On the edit page URL: "this form edits pending request <pk>".
 AMEND_PARAM = 'nbca_amend'
@@ -84,7 +85,7 @@ def amend(change_request, instance, request):
     """
     from . import notifications, serialization
     from .approvals import apply_rule_settings
-    from .gating import _first_matching_rule
+    from .gating import _first_matching_rule, _refuse_without_reason
 
     model = type(instance)
     if change_request.action == ActionChoices.UPDATE:
@@ -100,6 +101,14 @@ def amend(change_request, instance, request):
     else:
         diff = serialization.snapshot_create(instance)
 
+    from . import reasons
+    # The new values can fall under another rule than the previous ones, with
+    # other approvers and another approval count.
+    rule = _first_matching_rule(instance, change_request.action)
+    reason = reasons.from_request(request, instance) or change_request.reason
+    if rule is not None and rule.outcome == RuleOutcomeChoices.REQUIRE and rule.require_reason and not reason:
+        _refuse_without_reason(change_request.action)
+
     previous_diff = change_request.diff
     change_request.diff = diff
     change_request.previous_diff = previous_diff
@@ -108,11 +117,8 @@ def amend(change_request, instance, request):
     # An approved, scheduled request goes back for review: the schedule was
     # for the version the approvers saw, not this one.
     change_request.scheduled_for = None
-    from . import reasons
-    reason = reasons.from_request(request, instance)
-    if reason:
-        change_request.reason = reason
-    apply_rule_settings(change_request, _first_matching_rule(instance, change_request.action))
+    change_request.reason = reason
+    apply_rule_settings(change_request, rule)
     change_request._nbca_amended = True
     change_request.save()
     notifications.request_updated(change_request)

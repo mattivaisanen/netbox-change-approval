@@ -11,7 +11,7 @@ from users.models import Group, User
 
 from .. import gating, permissions
 from ..models import ActionChoices, ApproverAbsence, ChangeRequest, StatusChoices
-from .utils import fake_request
+from .utils import fake_request, seen
 
 
 class StandInTests(TestCase):
@@ -49,7 +49,7 @@ class StandInTests(TestCase):
         self.client.force_login(self.bob)
         self.client.post(
             reverse('plugins:netbox_change_approval:changerequest_approve', kwargs={'pk': change_request.pk}),
-            {'confirm': True},
+            {'confirm': True, 'seen': seen(change_request)},
         )
         change_request.refresh_from_db()
         self.assertEqual(change_request.status, StatusChoices.APPLIED)

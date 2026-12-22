@@ -2,6 +2,7 @@
 {% load i18n %}
 {% block hidden_fields %}
   <input type="hidden" name="return_url" value="{{ return_url }}" />
+  <input type="hidden" name="seen" value="{{ seen }}" />
   {% for pk in pks %}<input type="hidden" name="pk" value="{{ pk }}" />{% endfor %}
 {% endblock %}
 {% block title %}{% include 'netbox_change_approval/inc/confirm/bulk_title.html' %}{% endblock %}

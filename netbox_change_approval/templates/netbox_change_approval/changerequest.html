@@ -23,7 +23,7 @@
   {# Only what you can do with this request: no generic Edit/Delete/Bookmark/Subscribe. #}
   {% if can_decide and object.status == 'pending' and not decision_job_active %}
     {% if not conflict_labels and not object_missing and not has_approved and not object.scheduled_for %}
-    <a data-nbca-modal href="{% url 'plugins:netbox_change_approval:changerequest_approve' pk=object.pk %}" class="btn btn-success">
+    <a data-nbca-modal href="{% url 'plugins:netbox_change_approval:changerequest_approve' pk=object.pk %}?seen={{ object|seen_revisions }}" class="btn btn-success">
       <i class="mdi mdi-check"></i> {% trans "Approve" %}
     </a>
     {% endif %}
@@ -181,7 +181,7 @@
           </button>
           <ul class="dropdown-menu dropdown-menu-end">
             {% if not conflict_labels and not object_missing and not has_approved %}
-            <li><a data-nbca-modal class="dropdown-item" href="{% url 'plugins:netbox_change_approval:changerequest_approve' pk=object.pk %}"><i class="mdi mdi-check text-success"></i> {% trans "Approve" %}</a></li>
+            <li><a data-nbca-modal class="dropdown-item" href="{% url 'plugins:netbox_change_approval:changerequest_approve' pk=object.pk %}?seen={{ object|seen_revisions }}"><i class="mdi mdi-check text-success"></i> {% trans "Approve" %}</a></li>
             {% endif %}
             {% feature_on 'send_back' as send_back_on %}{% if send_back_on %}
             <li><a data-nbca-modal class="dropdown-item" href="{% url 'plugins:netbox_change_approval:changerequest_sendback' pk=object.pk %}"><i class="mdi mdi-undo-variant text-warning"></i> {% trans "Request changes" %}</a></li>

@@ -9,6 +9,7 @@
       <form action="" method="post" class="form">
         {% csrf_token %}
         <input type="hidden" name="return_url" value="{{ return_url }}" />
+        <input type="hidden" name="seen" value="{{ seen }}" />
         {% for pk in pks %}<input type="hidden" name="pk" value="{{ pk }}" />{% endfor %}
         <div class="card {% if decision == 'approve' %}border-success{% else %}border-danger{% endif %}">
           <h2 class="card-header">

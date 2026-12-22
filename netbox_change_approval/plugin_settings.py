@@ -126,8 +126,8 @@ SETTINGS = (
     ),
     Setting(
         'status_changes', _('Status changes without approval'),
-        _('Edits that change only the status of an object (planned to active and so on) apply at once. '
-          'Off: they need approval like any other edit.'),
+        _('Edits that change only the status of an object (planned to active and so on) apply at once, unless '
+          'a "Needs approval" rule other than the Default rule covers the object. Off: they need approval like any other edit.'),
         KIND_BOOL,
     ),
     Setting(

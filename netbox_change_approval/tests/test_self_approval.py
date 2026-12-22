@@ -6,7 +6,7 @@ from users.models import Group, User
 
 from .. import gating, inbox, permissions
 from ..models import ActionChoices, ChangeRequest, StatusChoices
-from .utils import fake_request
+from .utils import fake_request, seen
 
 
 class SelfApprovalTests(TestCase):
@@ -35,7 +35,7 @@ class SelfApprovalTests(TestCase):
         self.client.force_login(self.approver)
 
         url = reverse('plugins:netbox_change_approval:changerequest_approve', kwargs={'pk': change_request.pk})
-        self.client.post(url, {'confirm': True})
+        self.client.post(url, {'confirm': True, 'seen': seen(change_request)})
 
         change_request.refresh_from_db()
         self.assertEqual(change_request.status, StatusChoices.PENDING)
@@ -63,7 +63,7 @@ class SelfApprovalTests(TestCase):
         self.assertTrue(permissions.can_decide(self.colleague, change_request))
         self.client.force_login(self.colleague)
         url = reverse('plugins:netbox_change_approval:changerequest_approve', kwargs={'pk': change_request.pk})
-        self.client.post(url, {'confirm': True})
+        self.client.post(url, {'confirm': True, 'seen': seen(change_request)})
         change_request.refresh_from_db()
         self.assertEqual(change_request.status, StatusChoices.APPLIED)
 
@@ -77,7 +77,7 @@ class SelfApprovalTests(TestCase):
 
         self.client.force_login(self.approver)
         url = reverse('plugins:netbox_change_approval:changerequest_bulk_approve')
-        self.client.post(url, {'pk': [change_request.pk], '_confirm': '1'})
+        self.client.post(url, {'pk': [change_request.pk], '_confirm': '1', 'seen': seen(change_request)})
         change_request.refresh_from_db()
         self.assertEqual(change_request.status, StatusChoices.PENDING)
 

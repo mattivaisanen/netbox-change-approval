@@ -7,6 +7,7 @@ from dcim.models import Manufacturer
 from users.models import Group, User
 
 from ..models import ActionChoices, ChangeRequest, StatusChoices
+from .utils import seen
 
 
 class MixedBatchTests(TestCase):
@@ -45,7 +46,7 @@ class MixedBatchTests(TestCase):
         return [ChangeRequest.objects.get(pk=cr.pk).status for cr in self.requests]
 
     def test_approving_batch_leaves_other_groups_request_pending(self):
-        self._post(self.approver_a, 'approve', {'confirm': True})
+        self._post(self.approver_a, 'approve', {'confirm': True, 'seen': seen(*self.requests)})
 
         self.assertEqual(self._statuses()[0], StatusChoices.APPLIED)
         self.assertEqual(self._statuses()[1], StatusChoices.PENDING)
@@ -59,7 +60,7 @@ class MixedBatchTests(TestCase):
     def test_bulk_approve_skips_other_groups_batch_members(self):
         self.client.force_login(self.approver_a)
         self.client.post(reverse('plugins:netbox_change_approval:changerequest_bulk_approve'), {
-            'pk': [self.requests[0].pk], '_confirm': '1',
+            'pk': [self.requests[0].pk], '_confirm': '1', 'seen': seen(*self.requests),
         })
 
         self.assertEqual(self._statuses(), [StatusChoices.APPLIED, StatusChoices.PENDING])

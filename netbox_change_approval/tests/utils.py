@@ -31,3 +31,11 @@ def grant_bypass(user, model, constraints=None):
     perm.object_types.set([ObjectType.objects.get_for_model(model)])
     perm.users.set([user])
     return perm
+
+
+def seen(*change_requests):
+    """The approve form's `seen` value for these requests as they are now."""
+    from ..approvals import format_revisions
+    from ..models import ChangeRequest
+
+    return format_revisions(ChangeRequest.objects.filter(pk__in=[cr.pk for cr in change_requests]))

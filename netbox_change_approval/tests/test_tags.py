@@ -7,7 +7,7 @@ from extras.models import Tag
 from users.models import Group, ObjectPermission, User
 
 from ..models import ActionChoices, ChangeRequest, StatusChoices
-from .utils import grant_bypass
+from .utils import grant_bypass, seen
 
 
 class TagEditTests(TestCase):
@@ -41,7 +41,7 @@ class TagEditTests(TestCase):
         self.client.force_login(self.approver)
         response = self.client.post(
             reverse('plugins:netbox_change_approval:changerequest_approve', kwargs={'pk': change_request.pk}),
-            {'confirm': True},
+            {'confirm': True, 'seen': seen(change_request)},
         )
         self.assertEqual(response.status_code, 302)
         change_request.refresh_from_db()

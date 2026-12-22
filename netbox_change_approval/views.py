@@ -616,13 +616,29 @@ class ChangeRequestApproveView(_ChangeRequestDecisionView):
             return redirect(self.change_request.get_absolute_url())
         return None
 
+    def _updated_since(self, request, targets, seen):
+        """Send the approver back to the request if any target is at another
+        revision than the one they saw ({pk: revision})."""
+        for change_request in targets:
+            if seen.get(change_request.pk) != change_request.revision:
+                messages.warning(request, approvals.updated_message(change_request))
+                return redirect(self.change_request.get_absolute_url())
+        return None
+
     def get(self, request, pk):
         if (denied := self.check_permission(request)) is not None:
             return denied
         targets = _batch_targets(self.change_request)
+        # The page that linked here says which revisions it showed.
+        seen = approvals.parse_revisions(request.GET.get('seen'))
+        shown = [cr for cr in targets if cr.pk in seen]
+        if (updated := self._updated_since(request, shown, seen)) is not None:
+            return updated
         return _confirm_page(request, 'netbox_change_approval/changerequest_approve.html', {
             'object': self.change_request,
-            'form': forms.ChangeRequestApproveForm(initial=request.GET),
+            'form': forms.ChangeRequestApproveForm(
+                initial={**request.GET.dict(), 'seen': approvals.format_revisions(targets)},
+            ),
             'return_url': _safe_return_url(request.GET.get('return_url')),
             'button_class': 'success',
             'batch_count': len(targets),
@@ -647,13 +663,16 @@ class ChangeRequestApproveView(_ChangeRequestDecisionView):
         if apply_at is not None and timezone.is_naive(apply_at):
             apply_at = timezone.make_aware(apply_at)
         targets = _batch_targets(self.change_request)
+        seen = approvals.parse_revisions(form.cleaned_data['seen'])
+        if (updated := self._updated_since(request, targets, seen)) is not None:
+            return updated
         if background.use_for(len(targets)):
-            return self._start_job(request, targets, background.APPROVE, apply_at=apply_at)
+            return self._start_job(request, targets, background.APPROVE, apply_at=apply_at, revisions=seen)
         try:
             # All-or-nothing for a batch: one conflict or validation failure
             # rolls back every change already applied in this batch (and the
             # approvals just recorded), and every request stays pending.
-            result = approvals.approve(targets, request.user, apply_at=apply_at)
+            result = approvals.approve(targets, request.user, apply_at=apply_at, revisions=seen)
         except ChangeConflict as e:
             messages.error(request, _('Not applied: %(error)s Reject this request and resubmit it.') % {'error': e})
             return redirect(self.change_request.get_absolute_url())
@@ -1069,6 +1088,7 @@ class _BulkDecisionView(_PopupRedirectMixin, ConditionalLoginRequiredMixin, View
         if '_confirm' not in request.POST or (form is not None and not form.is_valid()):
             return _confirm_page(request, self.template_name, {
                 'decision': self.decision,
+                'seen': approvals.format_revisions(cr for group in self._groups(selected) for cr in group),
                 'selected': list(selected.order_by('-submitted_at').select_related('submitted_by', 'content_type')),
                 'pks': list(selected.values_list('pk', flat=True)),
                 'form': form if form is not None and '_confirm' in request.POST else forms.ChangeRequestBulkRejectForm(),
@@ -1084,10 +1104,11 @@ class _BulkDecisionView(_PopupRedirectMixin, ConditionalLoginRequiredMixin, View
                 'count': len(busy),
             })
         comment = form.cleaned_data['comment'] if form is not None else ''
+        seen = approvals.parse_revisions(request.POST.get('seen'))
         count = sum(len(group) for group in groups)
         if groups and background.use_for(count):
             try:
-                job = background.start(groups, self.decision, request.user, comment=comment)
+                job = background.start(groups, self.decision, request.user, comment=comment, revisions=seen)
             except background.Busy as e:
                 messages.info(request, str(e))
                 return redirect(return_url)
@@ -1101,7 +1122,7 @@ class _BulkDecisionView(_PopupRedirectMixin, ConditionalLoginRequiredMixin, View
             }))
             return redirect(return_url)
 
-        outcome = background.decide(groups, self.decision, request.user, comment=comment)
+        outcome = background.decide(groups, self.decision, request.user, comment=comment, revisions=seen)
         done, recorded, failed = outcome.done, outcome.recorded, outcome.failed
 
         if self.decision == 'reject':

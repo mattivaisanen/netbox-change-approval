@@ -175,12 +175,13 @@ def _error_text(error):
     return str(error)
 
 
-def decide(units, decision, user, comment='', apply_at=None, outcome=None):
+def decide(units, decision, user, comment='', apply_at=None, outcome=None, revisions=None):
     """
     Approve or reject each unit in `units` (lists of ChangeRequests decided
     together: one request, or a bulk batch). Each unit is all or nothing; a
-    unit that fails stays pending and the others go ahead. Returns an
-    Outcome. Used both in the browser and by DecisionJob.
+    unit that fails stays pending and the others go ahead. `revisions` are the
+    ones the approver saw (approvals.approve). Returns an Outcome. Used both
+    in the browser and by DecisionJob.
     """
     from . import approvals
 
@@ -195,7 +196,7 @@ def decide(units, decision, user, comment='', apply_at=None, outcome=None):
                         change_request.reject(user, comment)
                 outcome.done += len(members)
                 continue
-            result = approvals.approve(members, user, apply_at=apply_at)
+            result = approvals.approve(members, user, apply_at=apply_at, revisions=revisions)
         except (AlreadyDecided, ChangeConflict, CreatedObjectInUse, ValidationError, FieldDoesNotExist) as error:
             outcome.fail([cr.pk for cr in members], _error_text(error))
             continue
@@ -210,15 +211,18 @@ def decide(units, decision, user, comment='', apply_at=None, outcome=None):
     return outcome
 
 
-def start(units, decision, user, comment='', apply_at=None):
+def start(units, decision, user, comment='', apply_at=None, revisions=None):
     """
     Hand a decision to the background worker. Marks every request in `units`
     as being decided by the new job; raises Busy (and starts nothing) if a
     job is deciding any of them already. Returns the core Job.
 
-    The worker gets only primary keys: it reloads the requests, so anything
-    decided in the meantime is reported as such instead of decided twice.
+    The worker gets only primary keys and the revisions the approver saw: it
+    reloads the requests, so anything decided or updated in the meantime is
+    reported as such instead of decided.
     """
+    if revisions is None:
+        revisions = {cr.pk: cr.revision for members in units for cr in members}
     pks = [cr.pk for members in units for cr in members]
     count = len(pks)
     first = units[0][0]
@@ -241,6 +245,7 @@ def start(units, decision, user, comment='', apply_at=None):
             units=[[cr.pk for cr in members] for members in units],
             comment=comment or '',
             apply_at=apply_at.isoformat() if apply_at else None,
+            revisions=revisions,
         )
         # What the request page needs to describe the job while it waits.
         job.data = {'decision': decision, 'count': count}
@@ -250,8 +255,9 @@ def start(units, decision, user, comment='', apply_at=None):
     return job
 
 
-def run(job, decision, units, comment='', apply_at=None, log=None):
-    """The job's work (DecisionJob.run). Returns the Outcome."""
+def run(job, decision, units, comment='', apply_at=None, log=None, revisions=None):
+    """The job's work (DecisionJob.run). Returns the Outcome. `revisions` is
+    None only for jobs queued before it was added."""
     from netbox.context_managers import event_tracking
 
     from .scheduling import _fake_request
@@ -272,7 +278,7 @@ def run(job, decision, units, comment='', apply_at=None, log=None):
     # A stand-in web request, so NetBox logs who made each change and runs
     # event rules, as for a decision made in the browser.
     with event_tracking(_fake_request(user)):
-        decide(loaded, decision, user, comment=comment, apply_at=when, outcome=outcome)
+        decide(loaded, decision, user, comment=comment, apply_at=when, outcome=outcome, revisions=revisions)
 
     verb = _('Applied') if decision == APPROVE else _('Rejected')
     log.info(f'{verb} {outcome.done} change(s).')
@@ -297,10 +303,12 @@ if JobRunner is not None:
         class Meta:
             name = 'Change approval decision'
 
-        def run(self, decision, units, comment='', apply_at=None, **kwargs):
+        def run(self, decision, units, comment='', apply_at=None, revisions=None, **kwargs):
             from core.exceptions import JobFailed
 
-            outcome = run(self.job, decision, units, comment=comment, apply_at=apply_at, log=self.logger)
+            outcome = run(
+                self.job, decision, units, comment=comment, apply_at=apply_at, log=self.logger, revisions=revisions,
+            )
             self.job.data = {**(self.job.data or {}), **outcome.as_data()}
             if outcome.failed and not (outcome.done or outcome.recorded or outcome.scheduled):
                 # Nothing could be decided: show the job as failed, with the

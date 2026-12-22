@@ -11,7 +11,7 @@ from users.models import Group, ObjectPermission, User
 
 from .. import gating
 from ..models import ActionChoices, ChangeRequest, ChangeRequestComment, StatusChoices
-from .utils import fake_request
+from .utils import fake_request, seen
 
 XSS = '<img src=x onerror=alert(1)>'
 
@@ -60,7 +60,9 @@ class ChangeRequestSecurityTests(TestCase):
     def test_outsider_cannot_decide_or_comment(self):
         self.client.force_login(self.outsider)
         for action in ('approve/', 'reject/', 'send-back/', 'retract/'):
-            self.client.post(self.base + action, {'confirm': 'true', 'comment': 'x'})
+            self.client.post(self.base + action, {
+                'confirm': 'true', 'comment': 'x', 'seen': seen(self.change_request),
+            })
         self.client.post(self.base + 'comment/', {'text': 'sneaky'})
         self.change_request.refresh_from_db()
         self.assertEqual(self.change_request.status, StatusChoices.PENDING)
@@ -70,7 +72,7 @@ class ChangeRequestSecurityTests(TestCase):
         self.client.force_login(self.outsider)
         self.client.post(
             '/plugins/change-approval/change-requests/approve/',
-            {'pk': [self.change_request.pk], '_confirm': '1'},
+            {'pk': [self.change_request.pk], '_confirm': '1', 'seen': seen(self.change_request)},
         )
         self.change_request.refresh_from_db()
         self.assertEqual(self.change_request.status, StatusChoices.PENDING)

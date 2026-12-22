@@ -6,7 +6,7 @@ from users.models import Group, User
 
 from .. import gating
 from ..models import ActionChoices, ChangeRequest, StatusChoices
-from .utils import fake_request
+from .utils import fake_request, seen
 
 
 class BulkDecisionViewTests(TestCase):
@@ -40,7 +40,7 @@ class BulkDecisionViewTests(TestCase):
         confirm = self.client.post(url, {'pk': pks})
         self.assertContains(confirm, 'Approve and apply 2 requests?')
 
-        self.client.post(url, {'pk': pks, '_confirm': '1'})
+        self.client.post(url, {'pk': pks, '_confirm': '1', 'seen': seen(*self.requests)})
 
         statuses = {cr.pk: cr.status for cr in ChangeRequest.objects.all()}
         self.assertEqual(statuses[pks[0]], StatusChoices.APPLIED)
@@ -65,7 +65,9 @@ class BulkDecisionViewTests(TestCase):
         self.client.force_login(self.approver)
         url = reverse('plugins:netbox_change_approval:changerequest_bulk_approve')
 
-        self.client.post(url, {'pk': [self.requests[0].pk, self.requests[1].pk], '_confirm': '1'})
+        self.client.post(url, {
+            'pk': [self.requests[0].pk, self.requests[1].pk], '_confirm': '1', 'seen': seen(*self.requests),
+        })
 
         self.assertEqual(ChangeRequest.objects.get(pk=self.requests[0].pk).status, StatusChoices.PENDING)
         self.assertEqual(ChangeRequest.objects.get(pk=self.requests[1].pk).status, StatusChoices.APPLIED)
@@ -76,7 +78,9 @@ class BulkDecisionViewTests(TestCase):
         self.client.force_login(self.approver)
         url = reverse('plugins:netbox_change_approval:changerequest_bulk_approve')
 
-        self.client.post(url, {'pk': [self.requests[0].pk, self.requests[1].pk], '_confirm': '1'})
+        self.client.post(url, {
+            'pk': [self.requests[0].pk, self.requests[1].pk], '_confirm': '1', 'seen': seen(*self.requests),
+        })
 
         self.assertEqual(ChangeRequest.objects.get(pk=self.requests[0].pk).status, StatusChoices.PENDING)
         self.assertEqual(ChangeRequest.objects.get(pk=self.requests[1].pk).status, StatusChoices.APPLIED)

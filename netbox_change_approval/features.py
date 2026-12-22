@@ -20,7 +20,8 @@ actions; data it made before stays as it is:
   when nothing is waiting, without the drawing.
 - status_changes: edits that only change an object's status (planned ->
   active, active -> decommissioning, ...) need approval like any other edit.
-  On, they apply at once (gating._status_only).
+  On, they apply at once (gating._status_only), unless a "Needs approval"
+  rule other than the Default rule matches.
 """
 from .plugin_settings import get_setting
 

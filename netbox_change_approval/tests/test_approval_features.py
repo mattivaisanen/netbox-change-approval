@@ -14,7 +14,7 @@ from .. import expiry, gating, inbox, notifications, permissions
 from ..models import (
     ActionChoices, ApprovalRule, ChangeRequest, ChangeRequestComment, RuleOutcomeChoices, StatusChoices,
 )
-from .utils import fake_request
+from .utils import fake_request, seen
 
 
 class _Base(TestCase):
@@ -47,7 +47,7 @@ class _Base(TestCase):
     def _approve(self, user, change_request):
         self.client.force_login(user)
         url = reverse('plugins:netbox_change_approval:changerequest_approve', kwargs={'pk': change_request.pk})
-        return self.client.post(url, {'confirm': True})
+        return self.client.post(url, {'confirm': True, 'seen': seen(change_request)})
 
 
 class MultiApprovalTests(_Base):
@@ -113,7 +113,7 @@ class MultiApprovalTests(_Base):
         self.client.force_login(self.alice)
         self.client.post(
             reverse('plugins:netbox_change_approval:changerequest_bulk_approve'),
-            {'pk': [change_request.pk], '_confirm': '1'},
+            {'pk': [change_request.pk], '_confirm': '1', 'seen': seen(change_request)},
         )
         change_request.refresh_from_db()
         self.assertEqual(change_request.status, StatusChoices.PENDING)

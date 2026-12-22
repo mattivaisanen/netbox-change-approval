@@ -183,6 +183,8 @@ class ChangeRequestFilterForm(NetBoxModelFilterSetForm):
 
 class ChangeRequestApproveForm(ConfirmationForm):
     """Approve now, or at a chosen time (scheduling.py)."""
+    # Which revision of each request the approver is looking at (approvals.format_revisions).
+    seen = forms.CharField(required=False, widget=forms.HiddenInput())
     apply_at = forms.DateTimeField(
         required=False,
         label=_('Apply at'),

@@ -16,7 +16,7 @@ from users.models import Group, User
 
 from .. import background, gating
 from ..models import ActionChoices, ChangeRequest, PluginSetting, StatusChoices
-from .utils import fake_request
+from .utils import fake_request, seen
 
 
 def run_job(job):
@@ -67,7 +67,9 @@ class BackgroundDecisionTests(TestCase):
     def _bulk(self, decision, pks, **extra):
         self.client.force_login(self.approver)
         url = reverse(f'plugins:netbox_change_approval:changerequest_bulk_{decision}')
-        return self.client.post(url, {'pk': pks, '_confirm': '1', **extra})
+        return self.client.post(url, {
+            'pk': pks, '_confirm': '1', 'seen': seen(*self.requests), **extra,
+        })
 
     def test_small_decision_stays_inline(self):
         self._bulk('approve', [self.requests[0].pk])
@@ -178,7 +180,7 @@ class BackgroundBatchTests(TestCase):
         first = ChangeRequest.objects.order_by('pk').first()
         self.client.force_login(self.approver)
         url = reverse('plugins:netbox_change_approval:changerequest_approve', kwargs={'pk': first.pk})
-        response = self.client.post(url, {'confirm': True})
+        response = self.client.post(url, {'confirm': True, 'seen': seen(*ChangeRequest.objects.all())})
         self.assertRedirects(response, first.get_absolute_url(), fetch_redirect_response=False)
 
         Manufacturer.objects.filter(slug='vendor-1').update(description='changed meanwhile')
