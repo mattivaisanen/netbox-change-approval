@@ -70,7 +70,7 @@ class CableDeleteRecordTests(TestCase):
     setUpTestData = classmethod(CableTerminationTests.setUpTestData.__func__)
 
     def test_delete_records_ends_and_fields(self):
-        from ..views import _diff_rows
+        from ..diff_display import _diff_rows
 
         cable = Cable.objects.get(pk=self.cable.pk)
         change_request = gating.gate(cable, ActionChoices.DELETE, fake_request(self.alice))

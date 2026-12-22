@@ -309,7 +309,7 @@ class RequestPageLayoutTests(_Base):
         self.assertIn(reverse('plugins:netbox_change_approval:changerequest_approve', kwargs={'pk': change_request.pk}), html)
 
     def test_whole_numbers_drop_trailing_zero(self):
-        from ..views import _tidy
+        from ..diff_display import _tidy
         from decimal import Decimal
 
         self.assertEqual(_tidy(Decimal('10.0')), 10)

@@ -211,7 +211,7 @@ class ApprovalsWidget(DashboardWidget):
             IDLE_LINES if is_approver else REQUESTER_IDLE_LINES,
         ))
         # Field changes for each row's quick view (the arrow), as in the inbox.
-        from .views import _diff_rows, mark_revision_changes, prefetch_display_names
+        from .diff_display import _diff_rows, mark_revision_changes, prefetch_display_names
 
         # Every member of each batch (its quick view lists them all), and each
         # lead (a separate instance when it heads a batch).

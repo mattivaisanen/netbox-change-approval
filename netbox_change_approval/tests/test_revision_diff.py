@@ -7,7 +7,7 @@ from users.models import Group, ObjectPermission, User
 
 from .. import amend, revision
 from ..models import ChangeRequest
-from ..views import _diff_rows
+from ..diff_display import _diff_rows
 from ..widgets import ApprovalsWidget
 
 
@@ -79,7 +79,7 @@ class RevisedRequestDiffTests(TestCase):
         from django.contrib.contenttypes.models import ContentType
 
         from ..models import ActionChoices
-        from ..views import mark_revision_changes
+        from ..diff_display import mark_revision_changes
 
         def rows(action, previous_diff, diff):
             change_request = ChangeRequest(

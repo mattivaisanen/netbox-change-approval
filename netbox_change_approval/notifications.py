@@ -188,7 +188,7 @@ def event_data(change_request, event_type, recipients, detail='', actor=None, co
 
 def changes_of(change_request):
     """The request's changes as [{field, old, new}], all text."""
-    from .views import _diff_rows
+    from .diff_display import _diff_rows
 
     try:
         return [
@@ -206,7 +206,7 @@ def revision_changes(change_request, names=None):
     revision proposed, `new` what this one proposes. [] for a first
     revision. `names`: see views.prefetch_display_names."""
     from .models import ActionChoices
-    from .views import _diff_rows, mark_revision_changes
+    from .diff_display import _diff_rows, mark_revision_changes
 
     if change_request.revision <= 1:
         return []
