@@ -40,7 +40,7 @@
            class="btn btn-sm btn-primary" title="{% trans "Revise and resubmit" %}"><i class="mdi mdi-pencil"></i> {% trans "Revise" %}</a>
         {% endif %}
         <a data-nbca-modal data-nbca-inplace href="{% url 'plugins:netbox_change_approval:changerequest_discard' pk=cr.pk %}?return_url=/"
-           class="btn btn-sm btn-primary" title="{% trans "Discard" %}" aria-label="{% trans "Discard" %}"><i class="mdi mdi-delete-outline"></i></a>
+           class="btn btn-sm btn-outline-danger" title="{% trans "Discard" %}" aria-label="{% trans "Discard" %}"><i class="mdi mdi-delete-outline"></i></a>
       </td>
     </tr>
     {% include 'netbox_change_approval/inc/widget_item_quick.html' with revise=True %}
@@ -63,7 +63,7 @@
               class="d-inline nbca-mark-read">
           <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
           <input type="hidden" name="return_url" value="/">
-          <button type="submit" class="btn btn-sm btn-primary" title="{% trans "Mark as read" %}"
+          <button type="submit" class="btn btn-sm btn-outline-secondary" title="{% trans "Mark as read" %}"
                   aria-label="{% trans "Mark as read" %}"><i class="mdi mdi-eye-check-outline"></i></button>
         </form>
       </td>

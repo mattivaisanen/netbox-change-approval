@@ -16,19 +16,20 @@ import logging
 
 from core.models import ObjectType
 
+from . import theme_colors
 from .models import ActionChoices, ChangeRequest, StatusChoices
 
 logger = logging.getLogger('netbox_change_approval')
 
 #: The elevation is a separate SVG document (see module docstring): NetBox's
 #: page variables such as --tblr-warning don't reach it. So the SVG gets its
-#: own color variables, set to Tabler's default warning/green/blue/red, and
+#: own color variables, filled from NetBox's stylesheet (theme_colors.py), and
 #: every rule below uses them. Alpha tints use color-mix(). When a theme sets
 #: --nbt-action-* on the page, pending_row_styles.html copies those colors
 #: into each elevation from the browser.
 SVG_COLOR_VARIABLES = (
-    ':root { --nbca-pending: #f59f00; --nbca-create: #2fb344; '
-    '--nbca-update: #206bc4; --nbca-delete: #d63939; }'
+    ':root { --nbca-pending: var(--tblr-warning); --nbca-create: var(--tblr-green); '
+    '--nbca-update: var(--tblr-blue); --nbca-delete: var(--tblr-red); }'
 )
 PENDING_DEVICE_STROKE = 'var(--nbca-pending)'
 
@@ -68,7 +69,7 @@ def patch_rack_elevation_svg():
         drawing = original_setup_drawing(self)
         from . import pending_marks
 
-        rules = SVG_COLOR_VARIABLES + (
+        rules = theme_colors.root_rule(SVG_COLOR_VARIABLES) + SVG_COLOR_VARIABLES + (
             f' .nbca-pending-device {{ fill: none; stroke: {PENDING_DEVICE_STROKE}; '
             f'stroke-width: 2px; pointer-events: none; }}'
         )

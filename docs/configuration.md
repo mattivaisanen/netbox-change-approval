@@ -13,7 +13,7 @@ NetBox `configuration.py`.
 | `work_sheets` | bool | `True` | Field work: approved changes that need work on site (mounting a device, patching a cable, configuring an IP address, ...) become tasks in the **Field work** section of the Approval Inbox, with a printable work sheet by rack. `False` turns it off. |
 | `change_sets` | bool | `True` | Change sets (Change Approval → Change Sets): collect several changes and submit them for approval as one item. `False` turns them off. |
 | `scheduled_approvals` | bool | `True` | Approvers can give an **Apply at** time when approving. `False` hides it; requests already scheduled still apply at their time. |
-| `send_back` | bool | `True` | Approvers can send a request back to its submitter for changes. `False` hides **Send back** (Reject still works); requests already sent back can still be revised. |
+| `send_back` | bool | `True` | Approvers can send a request back to its submitter for changes. `False` hides **Send Back** (Reject still works); requests already sent back can still be revised. |
 | `comments` | bool | `True` | Comments on change requests. `False` hides the comment box; earlier comments stay visible. |
 | `stand_ins` | bool | `True` | Away / Stand-in page: an away approver's stand-in decides for them. `False` closes the page and stand-ins stop deciding. |
 | `notifications` | bool | `True` | NetBox notifications (the bell) from this plugin. `False` sends none; Event Rules (webhooks) still run. |

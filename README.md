@@ -8,7 +8,7 @@ data center teams with many editors, or rules that call for sign-off.
 You keep using NetBox's normal forms. There are no branches to create or
 merge.
 
-![A request to add a device, with its fields and the Approve, Send back and Reject buttons](docs/images/change-request.png)
+![A request to add a device, with its fields and the Approve, Send Back and Reject buttons](docs/images/change-request.png)
 
 ## What it does
 

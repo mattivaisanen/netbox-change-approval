@@ -10,7 +10,7 @@
 
 {% block control-buttons %}
   <a href="{% url 'plugins:netbox_change_approval:changerequest_all' %}" class="btn btn-outline-primary">
-    <i class="mdi mdi-format-list-bulleted"></i> {% trans "All change requests" %}
+    <i class="mdi mdi-format-list-bulleted"></i> {% trans "All Change Requests" %}
   </a>
 {% endblock %}
 
@@ -53,7 +53,7 @@
         <form method="post" class="m-0">
           {% csrf_token %}
           <button type="submit" name="clear" value="rejected" class="btn btn-sm btn-ghost-secondary">
-            <i class="mdi mdi-check-all"></i> {% trans "Mark all as read" %}
+            <i class="mdi mdi-check-all"></i> {% trans "Mark All as Read" %}
           </button>
         </form>
       {% endif %}
@@ -127,22 +127,22 @@
                  class="btn btn-sm btn-primary"><i class="mdi mdi-pencil"></i> {% trans "Revise" %}</a>
               {% endif %}
               <a data-nbca-modal href="{% url 'plugins:netbox_change_approval:changerequest_discard' pk=cr.pk %}?return_url={{ request.path|urlencode }}"
-                 class="btn btn-sm btn-primary" title="{% trans "Discard" %}" aria-label="{% trans "Discard" %}"><i class="mdi mdi-delete-outline"></i></a>
+                 class="btn btn-sm btn-outline-danger" title="{% trans "Discard" %}" aria-label="{% trans "Discard" %}"><i class="mdi mdi-delete-outline"></i></a>
             {% elif section.key == 'waiting' %}
               <a data-nbca-modal href="{% url 'plugins:netbox_change_approval:changerequest_retract' pk=cr.pk %}?return_url={{ request.path|urlencode }}"
-                 class="btn btn-sm btn-primary" title="{% trans "Retract" %}" aria-label="{% trans "Retract" %}"><i class="mdi mdi-undo"></i></a>
+                 class="btn btn-sm btn-outline-secondary" title="{% trans "Retract" %}" aria-label="{% trans "Retract" %}"><i class="mdi mdi-undo"></i></a>
             {% endif %}
             {% if section.key == 'rejected' %}
               <form method="post" action="{% url 'plugins:netbox_change_approval:changerequest_mark_read' pk=cr.pk %}" class="m-0 d-inline">
                 {% csrf_token %}
                 <input type="hidden" name="return_url" value="{{ request.get_full_path }}">
-                <button type="submit" class="btn btn-sm btn-primary" title="{% trans "Mark as read" %}"
+                <button type="submit" class="btn btn-sm btn-outline-secondary" title="{% trans "Mark as read" %}"
                         aria-label="{% trans "Mark as read" %}"><i class="mdi mdi-eye-check-outline"></i></button>
               </form>
             {% endif %}
             {% if section.key == 'waiting' or section.key == 'approved' %}
               <a href="{% url 'plugins:netbox_change_approval:changerequest_changelog' pk=cr.pk %}"
-                 class="btn btn-sm btn-primary" title="{% trans "Changelog" %}" aria-label="{% trans "Changelog" %}"><i class="mdi mdi-history"></i></a>
+                 class="btn btn-sm btn-outline-secondary" title="{% trans "Changelog" %}" aria-label="{% trans "Changelog" %}"><i class="mdi mdi-history"></i></a>
             {% endif %}
           </td>
         </tr>

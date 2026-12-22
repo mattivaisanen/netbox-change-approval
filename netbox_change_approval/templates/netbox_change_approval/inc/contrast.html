@@ -68,13 +68,16 @@
       while (layers.length) base = over(layers.pop(), base);
       return base;
     }
+    function themeColor(name) {
+      return parse(getComputedStyle(document.documentElement).getPropertyValue('--tblr-' + name).trim());
+    }
     function rgbText(c) { return 'rgb(' + c.slice(0, 3).map(Math.round).join(',') + ')'; }
 
     function candidates() {
       var root = getComputedStyle(document.documentElement);
       var list = [root.getPropertyValue('--tblr-body-color'), root.getPropertyValue('--tblr-body-bg')]
         .filter(function (v) { return v && v.trim(); }).map(function (v) { return parse(v.trim()); });
-      return list.length ? list : [parse('#000000'), parse('#ffffff')];
+      return list.length ? list : [themeColor('black'), themeColor('white')];
     }
 
     function fix(el, choices) {
@@ -96,7 +99,7 @@
           // The theme's own text or background color; plain black or white
           // only if neither of those is readable.
           best = better(choices[0], choices[1] || choices[0]);
-          if (contrast(best, fill) < 4.5) best = better(best, better(parse('#ffffff'), parse('#000000')));
+          if (contrast(best, fill) < 4.5) best = better(best, better(themeColor('white'), themeColor('black')));
         }
         return best;
       }

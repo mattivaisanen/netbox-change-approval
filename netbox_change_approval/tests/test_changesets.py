@@ -102,7 +102,7 @@ class ChangeSetTests(TestCase):
         page = self.client.get(reverse('dcim:manufacturer_list'))
         self.assertContains(page, 'Working in change set')
         detail = self.client.get(change_set.get_absolute_url())
-        self.assertContains(detail, 'Submit for approval')
+        self.assertContains(detail, 'Submit for Approval')
         self.assertContains(detail, 'V1')
 
     def test_no_banner_on_the_change_sets_own_page(self):

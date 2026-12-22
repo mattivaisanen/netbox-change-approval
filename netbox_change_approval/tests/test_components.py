@@ -157,7 +157,7 @@ class ComponentsOfPendingDeviceTests(TestCase):
             self.client.get(self.interface.get_absolute_url()), 'Part of a new object waiting for approval'
         )
         page = self.client.get(self.device_request.get_absolute_url())
-        self.assertContains(page, 'Included with it')
+        self.assertContains(page, 'Included with It')
         self.assertContains(page, f'device_id={self.device.pk}')
 
 

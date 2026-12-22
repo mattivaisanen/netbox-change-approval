@@ -146,7 +146,7 @@ class InboxNavButton(PluginTemplateExtension):
 
 class AmendEditNotice(PluginTemplateExtension):
     """On the edit page of your own pending request's object: Save becomes
-    "Update request", with a note (see amend.py). models=None and head() for
+    "Update Request", with a note (see amend.py). models=None and head() for
     the same reason as PendingRowStyles."""
     def head(self):
         request = self.context.get('request')

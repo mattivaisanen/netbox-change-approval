@@ -8,6 +8,7 @@ from users.models import Group, User
 from utilities.forms.fields import ContentTypeChoiceField, DynamicModelChoiceField, JSONField
 from utilities.forms.forms import ConfirmationForm
 from utilities.forms.rendering import FieldSet
+from utilities.forms.widgets import DatePicker
 
 from .discovery import iter_gated_models
 from .models import (
@@ -222,10 +223,10 @@ class AwayForm(forms.Form):
         label=_('Stand-in'),
         help_text=_('Decides requests routed to your approver groups while you are away.'),
     )
-    starts = forms.DateField(label=_('From'), widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}))
+    starts = forms.DateField(label=_('From'), widget=DatePicker())
     ends = forms.DateField(
         label=_('Until'), required=False,
-        widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+        widget=DatePicker(),
         help_text=_('Last day away. Leave empty to stay away until you clear it.'),
     )
     note = forms.CharField(

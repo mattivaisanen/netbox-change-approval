@@ -40,6 +40,8 @@ class ChangeRequestListView(_AnyLoggedInUserCanView, generic.ObjectListView):
     filterset = filtersets.ChangeRequestFilterSet
     filterset_form = forms.ChangeRequestFilterForm
     table = tables.ChangeRequestTable
+    # Only the actions that have a page here.
+    actions = (BulkExport,)
 
     def get_queryset(self, request):
         # Requests about object types you can view, plus your own and your

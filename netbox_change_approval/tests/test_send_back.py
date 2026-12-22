@@ -196,7 +196,7 @@ class SendBackViewTests(TestCase):
         self.assertIn(f'{revision.REVISE_PARAM}={self.change_request.pk}', response.url)
 
         detail = self.client.get(self.change_request.get_absolute_url())
-        self.assertContains(detail, 'Revise and resubmit')
+        self.assertContains(detail, 'Revise and Resubmit')
 
     def test_submitter_can_discard(self):
         self.change_request.send_back(self.approver, 'fix')
@@ -211,13 +211,13 @@ class SendBackViewTests(TestCase):
     def test_inbox_page_and_navbar_button(self):
         self.client.force_login(self.approver)
         response = self.client.get(reverse('plugins:netbox_change_approval:changerequest_inbox'))
-        self.assertContains(response, 'Needs your decision')
+        self.assertContains(response, 'Needs Your Decision')
         self.assertContains(response, 'nbca-inbox-nav')  # navbar button, rendered on every page
 
         self.change_request.send_back(self.approver, 'fix')
         self.client.force_login(self.alice)
         response = self.client.get(reverse('plugins:netbox_change_approval:changerequest_inbox'))
-        self.assertContains(response, 'Waiting for your revision')
+        self.assertContains(response, 'Waiting for Your Revision')
         self.assertContains(response, 'fix')
 
     def test_opening_rejected_request_marks_it_seen(self):

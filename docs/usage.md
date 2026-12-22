@@ -82,8 +82,8 @@ one bulk action together, not object-by-object.
 
 Changed your mind before anyone's decided? Open your request (from the
 **Approval Inbox**, or the banner on the object itself) and click **Retract**, then
-pick **Retract and edit** (opens the form with what you submitted; saving it
-resubmits the same request) or **Retract and discard** (drops it). No comment
+pick **Retract and Edit** (opens the form with what you submitted; saving it
+resubmits the same request) or **Retract and Discard** (drops it). No comment
 needed. For a create, the object is removed either way, the same as a
 rejection; for an update or delete, nothing was written yet. Only you (the
 submitter) can retract your own request, and only while it's still pending.
@@ -106,9 +106,9 @@ request #12, waiting for approval"), so nobody mistakes them for approved
 changes. `group_components_with_parent: False` turns this off.
 
 **Want to change your request while it's waiting?** Open the object and click
-**Update request** (on the yellow banner or the request page), or just use the
+**Update Request** (on the yellow banner or the request page), or just use the
 object's Edit button. The edit page opens with what you asked for, and its
-Save button reads **Update request**. Saving replaces what the request asks
+Save button reads **Update Request**. Saving replaces what the request asks
 for, makes it the next revision and sends it to the approvers again; any
 approvals so far start over. The approval rules are matched again: a new
 object whose new values fall under another rule goes to that rule's approvers.
@@ -122,11 +122,11 @@ it) still treat it as locked.
 **Files and images** (a device type's front image, say) uploaded in an edit
 that waits for approval are stored right away, so approving the edit links
 the object to them. If the request is rejected, withdrawn or expires, or you
-upload a different file with **Update request**, the unused file is deleted.
+upload a different file with **Update Request**, the unused file is deleted.
 
 **Sent back for revision?** An approver can send a request back with a note
 instead of rejecting it. Open it (from the **Approval Inbox**) and click
-**Revise and resubmit**: it opens the same NetBox add/edit page you used,
+**Revise and Resubmit**: it opens the same NetBox add/edit page you used,
 filled in with what you submitted. Fix it and save, and the same request goes
 back to the approvers as its next revision, with their earlier note kept on
 it. Or click **Discard** to drop it. For a new object, sending it back removes
@@ -142,9 +142,9 @@ from (or who it's waiting on, or who decided it) and how long ago, with the
 age in one unit ("10 hours"; hover for the exact time). Click anywhere on a
 row to open a quick view of the field changes without leaving the page.
 A bulk edit, import, delete or change set shows as one item. Each section
-shows 50 items per page, with Previous/Next links. **All change requests**
+shows 50 items per page, with Previous/Next links. **All Change Requests**
 at the top opens the full list. If field work is on, the inbox also has a
-**Field work** section (see "Field work" below). (This page replaced the old
+**Your Field Work** section (see "Field work" below). (This page replaced the old
 **My Requests** page; old links to it open the inbox.)
 
 ## Change sets
@@ -158,11 +158,11 @@ one item instead of one request each:
 2. Make your changes as usual. While the change set is active, a banner on
    every page reminds you, and every change of yours that needs approval
    goes into the set and waits there.
-3. Open the change set (**Review & submit** on the banner) and click
-   **Submit for approval**.
+3. Open the change set (**Review & Submit** on the banner) and click
+   **Submit for Approval**.
 
 Approvers see the whole set as one item in their inbox, get one notification,
-and decide it together (**Approve all**, **Send back**, **Reject all**).
+and decide it together (**Approve All**, **Send Back**, **Reject All**).
 Until you submit, the set is a draft: approvers don't see it and can't decide
 it. **Leave** stops adding to the set without submitting it (**Continue
 working in it** picks it up again later); **Discard** withdraws every change
@@ -197,7 +197,7 @@ diff. Only fields that actually changed (or, for a new object, fields that
 were actually set to something other than their default) are shown, and
 anything that references another object (site, rack, location, tenant, ...) is
 shown by name, not a bare database ID. Approve applies the change immediately;
-reject requires a short comment and discards it permanently. **Send back**
+reject requires a short comment and discards it permanently. **Send Back**
 also requires a comment, but returns the request to its submitter to fix and
 resubmit, as the same request.
 
@@ -282,9 +282,9 @@ cables, inserting and removing modules, configuring, moving and removing IP
 addresses, and creating and removing VMs. A new device's cables and IP
 addresses added while it waited get their own tasks.
 
-A task appears once its request is approved, in the **Field work** section of
+A task appears once its request is approved, in the **Your Field Work** section of
 the Approval Inbox (columns Task, Request, Location, Approved). Tick a task
-off when it's done; that records who and when. **Work sheet by rack** opens
+off when it's done; that records who and when. **Work Sheet by Rack** opens
 a printable page grouped by site and rack, in black and white with boxes to
 tick. Rack and site pages show how many tasks are still open there.
 `work_sheets: False` turns this off.
