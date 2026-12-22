@@ -37,6 +37,7 @@ from functools import wraps
 
 from django.contrib import messages
 from django.db.models.signals import pre_save
+from django.utils.translation import gettext as _
 
 from netbox.context import current_request
 
@@ -186,7 +187,10 @@ def gate_plain_save(sender, instance, raw=False, update_fields=None, **kwargs):
         if collector is not None:
             collector.locked.append(exc.change_request)
         elif request is not None:
-            messages.warning(request, f'{instance}: not changed. {exc}', fail_silently=True)
+            messages.warning(
+                request, _('%(object)s: not changed. %(reason)s') % {'object': instance, 'reason': exc},
+                fail_silently=True,
+            )
         return
 
     if change_request is None:
@@ -202,8 +206,9 @@ def gate_plain_save(sender, instance, raw=False, update_fields=None, **kwargs):
     elif request is not None:
         messages.success(
             request,
-            f'{old}: change submitted for approval (request #{change_request.pk}). '
-            f'Approval sent to: {change_request.approver_names}.',
+            _('%(object)s: change submitted for approval (request #%(pk)s). Approval sent to: %(approvers)s.') % {
+                'object': old, 'pk': change_request.pk, 'approvers': change_request.approver_names,
+            },
             fail_silently=True,
         )
 

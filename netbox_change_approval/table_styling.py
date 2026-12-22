@@ -179,6 +179,10 @@ def patch_netbox_table():
 
     from netbox.tables import NetBoxTable
 
+    if not hasattr(NetBoxTable, 'configure'):
+        logger.warning('NetBox builds tables differently now: pending rows are not marked in lists')
+        return
+
     original_configure = NetBoxTable.configure
 
     def _configure(self, request):

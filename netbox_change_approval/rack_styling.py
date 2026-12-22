@@ -57,6 +57,10 @@ def patch_rack_elevation_svg():
 
     from dcim.svg.racks import RackElevationSVG
 
+    if not all(hasattr(RackElevationSVG, name) for name in ('_setup_drawing', '_draw_device', 'draw_face')):
+        logger.warning('NetBox draws rack elevations differently now: pending devices are not marked in them')
+        return
+
     original_setup_drawing = RackElevationSVG._setup_drawing
     original_draw_device = RackElevationSVG._draw_device
 

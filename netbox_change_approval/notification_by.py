@@ -134,6 +134,10 @@ def patch():
     from extras import views
     from extras.tables import NotificationTable
 
+    if not hasattr(views, 'render') or not hasattr(NotificationTable, 'Meta'):
+        logger.warning('NetBox shows notifications differently now: they do not say who did it')
+        return
+
     if not getattr(views.render, '_nbca_patched', False):
         views.render = _render(views.render)
 

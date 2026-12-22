@@ -81,7 +81,7 @@ def connect():
         return
     try:
         from netbox_branching.utilities import register_branching_resolver
-    except ImportError:  # older netbox-branching: use its exempt_models setting instead (README)
+    except ImportError:  # older netbox-branching: use its exempt_models setting (docs/installation.md)
         pass
     else:
         register_branching_resolver(_own_models_stay_in_main)

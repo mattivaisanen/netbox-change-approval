@@ -94,3 +94,20 @@ def delete_scope_root():
     """The object whose delete() opened the current scope, or None."""
     scope = delete_scope.get()
     return None if scope is None else scope.root
+
+
+#: Request attribute: texts of our own messages that replace NetBox's.
+OWN_MESSAGES_ATTR = '_nbca_own_messages'
+
+
+def say_instead_of_netbox(request, text):
+    """Show `text` as the success message of this request, instead of NetBox's
+    own "Created ..." that follows (ChangeApprovalMiddleware drops that one)."""
+    from django.contrib import messages
+
+    messages.success(request, text, fail_silently=True)
+    own = getattr(request, OWN_MESSAGES_ATTR, None)
+    if own is None:
+        own = []
+        setattr(request, OWN_MESSAGES_ATTR, own)
+    own.append(str(text))

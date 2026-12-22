@@ -35,7 +35,7 @@ class GatingTests(TestCase):
         cls.bob = User.objects.create(username='bob')
 
     def test_create_is_written_immediately_and_tagged_pending(self):
-        # The whole point (see README "Pending creates are visible immediately"):
+        # The whole point (see DEVELOPER.md "Create is different"):
         # a second person browsing Manufacturers sees this one already, tagged,
         # instead of silently duplicating it.
         unsaved = Manufacturer(name='Acme', slug='acme')

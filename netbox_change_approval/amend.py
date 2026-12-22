@@ -24,6 +24,7 @@ from django.contrib import messages
 from django.http import HttpResponseRedirect, QueryDict
 from django.utils.translation import gettext as _
 
+from .context import say_instead_of_netbox
 from .models import ActionChoices, RuleOutcomeChoices, StatusChoices
 
 #: On the edit page URL: "this form edits pending request <pk>".
@@ -129,10 +130,9 @@ def amend(change_request, instance, request):
         discard_held_uploads(change_request.content_type, change_request.object_id, previous_diff, keep=keep)
 
     if change_request.action == ActionChoices.CREATE:
-        messages.success(request, _(
+        say_instead_of_netbox(request, _(
             'Request #%(pk)s updated (revision %(rev)s) and sent to the approvers again.'
-        ) % {'pk': change_request.pk, 'rev': change_request.revision}, fail_silently=True)
-        request._nbca_suppress_default_create_message = True
+        ) % {'pk': change_request.pk, 'rev': change_request.revision})
         return None
     return change_request
 

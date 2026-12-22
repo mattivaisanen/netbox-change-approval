@@ -4,7 +4,7 @@ ObjectCountsWidget pointed at ChangeRequest — those work (both are fully usabl
 against this plugin's models; confirmed live), but show every change request
 unfiltered and have no inline decide action, which is the whole reason someone
 would want this on their homepage in the first place: "approve right from
-there" (see README "Task 9"). This one scopes to "routed to me, still pending"
+there". This one scopes to "routed to me, still pending"
 and links straight to approve/reject.
 """
 import hashlib

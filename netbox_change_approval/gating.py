@@ -135,7 +135,7 @@ def _gate(instance, action, request):
     CREATE is different: the point is for the new object to show up immediately
     as a real Rack/Device/IP address/etc., marked pending, so a
     second person doesn't submit a duplicate while the first is still waiting —
-    see README "Pending creates are visible immediately". So for CREATE, "needs
+    see DEVELOPER.md "Create is different". So for CREATE, "needs
     approval" is *also* a "proceed" case: gate() stashes the not-yet-saved
     ChangeRequest on `instance._nbca_pending_create` and returns None. A post_save
     receiver (signals.py) picks it up once the real pk exists, saves it with

@@ -187,8 +187,8 @@ class ChangeRequestMarkReadView(ConditionalLoginRequiredMixin, View):
 @register_model_view(ChangeRequest, 'comment')
 class ChangeRequestCommentView(ConditionalLoginRequiredMixin, View):
     """Add a comment to a request: ask or answer something without deciding
-    it. Anyone who can open the request can comment. The submitter, the
-    approver group and earlier commenters are notified."""
+    it. Anyone who can open the request can comment. The submitter and the
+    approver group are notified."""
     def post(self, request, pk):
         change_request = get_object_or_404(ChangeRequest, pk=pk)
         if not features.on(features.COMMENTS):

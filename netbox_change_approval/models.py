@@ -444,7 +444,7 @@ class ChangeRequest(KeepsUserNames, NetBoxModel):
         on_delete=models.SET_NULL,
         null=True,
         related_name='+',
-        help_text=_('Resolved at submission time from ApprovalRoutingRule / the default approver group.'),
+        help_text=_('Set when the change is submitted, from the matching approval rule.'),
     )
     approver_group_name = models.CharField(max_length=150, blank=True, editable=False)
 

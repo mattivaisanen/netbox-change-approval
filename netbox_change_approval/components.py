@@ -24,6 +24,7 @@ to False to turn this off (each component change is its own request again).
 import logging
 
 from django.core.exceptions import FieldDoesNotExist
+from django.utils.translation import gettext as _
 
 from .models import ActionChoices, StatusChoices
 
@@ -173,10 +174,10 @@ def _check_owner(parent_request, user):
     from .exceptions import ObjectLocked
 
     if user is None or parent_request.submitted_by_id != user.pk:
-        raise ObjectLocked(parent_request, message=(
-            f'This belongs to {parent_request.object_repr}, which is new and waiting for approval '
-            f'(request #{parent_request.pk}). Until it is decided, only its submitter can change it.'
-        ))
+        raise ObjectLocked(parent_request, message=_(
+            'This belongs to %(object)s, which is new and waiting for approval (request #%(pk)s). '
+            'Until it is decided, only its submitter can change it.'
+        ) % {'object': parent_request.object_repr, 'pk': parent_request.pk})
 
 
 def _note_change(parent_request, request):
@@ -367,7 +368,7 @@ def label_changes(request, parent_pks):
     if request_id is None:
         return
     refs = ', '.join(f'#{pk}' for pk in sorted(parent_pks))
-    text = f'Part of change request {refs}, waiting for approval'
+    text = _('Part of change request %(refs)s, waiting for approval') % {'refs': refs}
     entries = ObjectChange.objects.filter(request_id=request_id).exclude(
         changed_object_type=ContentType.objects.get_for_model(ChangeRequest),
     )

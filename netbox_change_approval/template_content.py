@@ -96,8 +96,7 @@ class PendingRowStyles(PluginTemplateExtension):
     the `None`-keyed bucket regardless of what `models` says on any given class
     (see utilities/templatetags/plugins.py:_get_registered_content — plugin_head()
     always calls it with obj=None, and the model-specific bucket only gets
-    consulted when `hasattr(obj, '_meta')`, which None never satisfies). This is
-    the same gotcha that bit the old navbar ticker (see git history / README) —
+    consulted when `hasattr(obj, '_meta')`, which None never satisfies). So
     anything meant to render on *every* page needs models=None (the class
     default) on its own class, full stop.
 

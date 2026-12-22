@@ -7,12 +7,13 @@ from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect
 from django.urls import Resolver404, resolve
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext as _
 
 from netbox.views.generic import BulkDeleteView, BulkEditView, BulkImportView, BulkRenameView, ObjectEditView
 from utilities.api import is_api_request
 
 from .bulk import BatchCollector, collecting
-from .context import batch_scope
+from .context import OWN_MESSAGES_ATTR, batch_scope
 from .discovery import is_gated_model
 from .exceptions import ChangeApprovalRequired
 
@@ -142,43 +143,21 @@ class ChangeApprovalMiddleware:
         self._drop_duplicate_create_message(request)
         return response
 
-    #: Substrings only *our own* signals.finish_pending_create messages contain —
-    #: matching against our own wording (which we control) rather than NetBox's
-    #: generic one (which we don't) is what makes _drop_duplicate_create_message
-    #: below robust to NetBox changing its own message text.
-    _OWN_CREATE_MESSAGE_MARKERS = ('awaiting approval', 'auto-approved by rule')
-
-    @classmethod
-    def _drop_duplicate_create_message(cls, request):
+    @staticmethod
+    def _drop_duplicate_create_message(request):
         """
-        For a gated create, signals.finish_pending_create's own messages.success()
-        call (fired from inside form.save(), via the post_save signal) says what
-        was created *and* who needs to approve it — strictly more useful than
-        NetBox's own generic `messages.success(request, "Created <Model> <obj>")`
-        a few lines later in ObjectEditView.form_valid(), which then shows up
-        right alongside it. signals.py sets `request._nbca_suppress_default_
-        create_message` precisely so this can drop that trailing duplicate.
+        For a gated create, signals.finish_pending_create says what was created
+        and who approves it (context.say_instead_of_netbox). NetBox then adds
+        its own "Created <Model> <obj>", which says less, so only ours is kept.
 
-        Rather than guess at queue position (Django's message storage merges
-        freshly-queued messages with ones already loaded from a previous
-        request's cookie/session in ways that aren't obvious from the `.add()`
-        call site — a first version of this tried popping the storage's internal
-        `_queued_messages` list and it silently dropped the wrong one), this
-        reads every message back out through the public `messages.get_messages()`
-        API, keeps only the ones carrying our own markers, and re-queues just
-        those — relying on BaseStorage.update()'s documented behavior that once a
-        storage has been iterated (`self.used = True`, which get_messages()
-        triggers), only messages added *after* that point get persisted.
+        Reads every message through the public get_messages() and queues ours
+        again: once a message storage has been read, only messages added after
+        that are shown.
         """
-        if not getattr(request, '_nbca_suppress_default_create_message', False):
+        own = getattr(request, OWN_MESSAGES_ATTR, None)
+        if not own or getattr(request, '_messages', None) is None:
             return
-        if getattr(request, '_messages', None) is None:
-            return
-        own_messages = [
-            m for m in messages.get_messages(request)
-            if any(marker in str(m.message) for marker in cls._OWN_CREATE_MESSAGE_MARKERS)
-        ]
-        for m in own_messages:
+        for m in [m for m in messages.get_messages(request) if str(m.message) in own]:
             messages.add_message(request, m.level, m.message, extra_tags=m.extra_tags)
 
     @staticmethod
@@ -211,20 +190,23 @@ class ChangeApprovalMiddleware:
             ids = ', '.join(f'#{cr.pk}' for cr in queued)
             messages.success(
                 request,
-                f'{len(queued)} change(s) submitted for approval (requests {ids}). '
-                f'Approval sent to: {approvers}.',
+                _('%(count)d change(s) submitted for approval (requests %(ids)s). Approval sent to: %(approvers)s.') % {
+                    'count': len(queued), 'ids': ids, 'approvers': approvers,
+                },
             )
             if collector.applied:
                 messages.info(
                     request,
-                    f'{collector.applied} other object(s) needed no approval and were saved.',
+                    _('%(count)d other object(s) needed no approval and were saved.') % {'count': collector.applied},
                 )
         if collector.locked:
             ids = ', '.join(f'#{cr.pk}' for cr in collector.locked)
             messages.warning(
                 request,
-                f'{len(collector.locked)} object(s) skipped: they already have a pending change '
-                f'(requests {ids}). Resolve those first.',
+                _(
+                    '%(count)d object(s) skipped: they already have a pending change (requests %(ids)s). '
+                    'Resolve those first.'
+                ) % {'count': len(collector.locked), 'ids': ids},
             )
 
     @staticmethod
@@ -313,15 +295,18 @@ class ChangeApprovalMiddleware:
         if exception.locked:
             messages.error(
                 request,
-                f'This object has a pending change (request #{change_request.pk}) '
-                f'awaiting approval — resolve it before deleting it.',
+                _(
+                    'This object has a pending change (request #%(pk)s) awaiting approval. '
+                    'Resolve it before deleting it.'
+                ) % {'pk': change_request.pk},
             )
         elif getattr(change_request, '_nbca_amended', False):
             # The submitter updated their own pending request (amend.py).
             messages.success(
                 request,
-                f'Request #{change_request.pk} updated (revision {change_request.revision}) '
-                f'and sent to the approvers again.',
+                _('Request #%(pk)s updated (revision %(rev)s) and sent to the approvers again.') % {
+                    'pk': change_request.pk, 'rev': change_request.revision,
+                },
             )
         else:
             # Auto-approved deletes never reach here — gate() lets those proceed
@@ -329,7 +314,9 @@ class ChangeApprovalMiddleware:
             # a genuinely new pending request.
             messages.success(
                 request,
-                f'Change submitted for approval. Approval sent to: {change_request.approver_names}.',
+                _('Change submitted for approval. Approval sent to: %(approvers)s.') % {
+                    'approvers': change_request.approver_names,
+                },
             )
 
         # Redirect to the object itself (still intact — the delete was blocked),
@@ -354,14 +341,17 @@ class ChangeApprovalMiddleware:
         when the change was submitted for approval (nothing changed yet), 409
         Conflict when the object already has a pending change.
         """
+        if locked:
+            detail = _(
+                'This object has a pending change (request #%(pk)s) awaiting approval. '
+                'Resolve it before making another change.'
+            )
+        else:
+            detail = _(
+                'Change submitted for approval as request #%(pk)s. Nothing is changed until it is approved.'
+            )
         body = {
-            'detail': (
-                f'This object has a pending change (request #{change_request.pk}) awaiting '
-                f'approval. Resolve it before making another change.'
-                if locked else
-                f'Change submitted for approval as request #{change_request.pk}. '
-                f'Nothing is changed until it is approved.'
-            ),
+            'detail': detail % {'pk': change_request.pk},
             'change_request': {
                 'id': change_request.pk,
                 'action': change_request.action,

@@ -1,14 +1,14 @@
-from django.contrib import messages
 from django.db import models
 from django.db.models.signals import post_delete, post_save, pre_delete
 from django.utils.html import format_html, format_html_join
+from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
 
 from netbox.context import current_request
 
 from . import permissions
 from .bulk import wrap_model_delete
-from .context import allow_deletes_in_scope, delete_scope_root, inside_allowed_delete
+from .context import allow_deletes_in_scope, delete_scope_root, inside_allowed_delete, say_instead_of_netbox
 from .discovery import is_gated_model, iter_gated_models
 from .exceptions import ChangeApprovalRequired, ObjectLocked
 from .gating import gate, take_pending_create
@@ -133,35 +133,19 @@ def finish_pending_create(sender, instance, created, **kwargs):
 
     if change_request.status == StatusChoices.APPLIED:
         if request is not None:
-            messages.success(
-                request,
-                f'{instance} created — auto-approved by rule {change_request.approving_rule} '
-                f'(request #{change_request.pk}).',
-                fail_silently=True,
-            )
-            # See ChangeApprovalMiddleware._drop_duplicate_create_message: without
-            # this, the view's own generic "Created <Model> <obj>" message (queued
-            # a moment from now, in ObjectEditView.form_valid(), right after this
-            # save() returns) would show up as a second, strictly-less-informative
-            # flash alongside the one just added above.
-            request._nbca_suppress_default_create_message = True
+            say_instead_of_netbox(request, _(
+                '%(object)s created and approved automatically by rule %(rule)s (request #%(pk)s).'
+            ) % {'object': instance, 'rule': change_request.approving_rule, 'pk': change_request.pk})
         return
 
     if request is not None:
-        usernames = change_request.approver_usernames
-        if usernames:
-            approver_lines = format_html_join('', '<br>{}', ((name,) for name in usernames))
-        else:
-            approver_lines = format_html('<br>{}', _('(none configured)'))
-        messages.success(
-            request,
-            format_html(
-                '<a href="{}">{}</a> awaiting approval<br>Approvers:{}',
-                instance.get_absolute_url(), instance, approver_lines,
-            ),
-            fail_silently=True,
-        )
-        request._nbca_suppress_default_create_message = True
+        usernames = change_request.approver_usernames or [_('(none configured)')]
+        say_instead_of_netbox(request, format_html(
+            '{} {}<br>{}<br>{}',
+            format_html('<a href="{}">{}</a>', instance.get_absolute_url(), instance),
+            _('awaiting approval'), _('Approvers:'),
+            format_html_join(mark_safe('<br>'), '{}', ((name,) for name in usernames)),
+        ))
 
 
 def label_activity(sender, instance, **kwargs):

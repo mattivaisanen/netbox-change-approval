@@ -116,7 +116,7 @@ def approve(members, user, apply_at=None, revisions=None):
             ).order_by('pk')
         )
         if len(locked) != len(members):
-            raise AlreadyDecided('Someone else decided this request in the meantime.')
+            raise AlreadyDecided(_('Someone else decided this request in the meantime.'))
         for change_request in locked:
             if revisions.get(change_request.pk) != change_request.revision:
                 raise AlreadyDecided(updated_message(change_request))

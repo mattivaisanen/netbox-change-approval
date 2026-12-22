@@ -131,6 +131,10 @@ class AmendOwnRequestTests(TestCase):
         self.client.post(reverse('dcim:manufacturer_edit', kwargs={'pk': new.pk}), {
             'name': 'Newco', 'slug': 'newco', 'description': 'added later', '_update': '',
         })
+        # One message, ours, instead of NetBox's "Modified ...".
+        shown = [str(m) for m in self.client.get(new.get_absolute_url()).context['messages']]
+        self.assertEqual(len(shown), 1, shown)
+        self.assertIn('sent to the approvers again', shown[0])
 
         new.refresh_from_db()
         self.assertEqual(new.description, 'added later')
