@@ -35,6 +35,12 @@
 
 {% block content %}
 <div class="nbca-inbox">
+{% if set_group_url %}
+  <div class="alert alert-warning d-flex align-items-center gap-3" role="alert">
+    <span><i class="mdi mdi-account-alert-outline" aria-hidden="true"></i> {% trans "No approver group is set, so only superusers can decide change requests." %}</span>
+    <a href="{{ set_group_url }}" class="btn btn-sm btn-primary ms-auto">{% trans "Set Approver Group" %}</a>
+  </div>
+{% endif %}
 {% if not inbox_count and not field_work_total %}
   <div class="alert alert-success" role="alert">
     <i class="mdi mdi-check-circle-outline"></i> {% trans "Nothing waiting on you." %}
@@ -94,7 +100,7 @@
             {% if section.key == 'decide' %}
               {{ cr.submitted_by_label|default:_("unknown user") }}
             {% elif section.key == 'waiting' %}
-              {{ cr.approver_group|default:_("the default approver group") }}
+              {{ cr.approver_group|default:_("An administrator") }}
             {% elif section.key == 'approved' %}
               {% if cr.decided_by_label %}{{ cr.decided_by_label }}{% elif cr.approving_rule %}<span title="{% trans 'Auto-approved by this rule' %}"><i class="mdi mdi-robot-outline"></i> {{ cr.approving_rule }}</span>{% else %}&mdash;{% endif %}
             {% elif cr.status == 'expired' %}

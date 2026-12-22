@@ -751,7 +751,8 @@ class ChangeRequest(KeepsUserNames, NetBoxModel):
         Approvers)' — used in flash messages so submitters know who to expect
         action from, not just an abstract group name."""
         if self.approver_group_id is None:
-            return _('the default approver group')
+            # Only superusers can decide these (see permissions.can_decide).
+            return _('an administrator (no approver group is set)')
         usernames = list(self.approver_group.users.order_by('username').values_list('username', flat=True))
         if not usernames:
             return self.approver_group.name

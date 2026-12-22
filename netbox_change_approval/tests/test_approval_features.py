@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest import mock
 
 from django.contrib.contenttypes.models import ContentType
 from django.test import TestCase
@@ -282,6 +283,18 @@ class AllChangeRequestsLinkTests(_Base):
         all_url = reverse('plugins:netbox_change_approval:changerequest_all')
         self.assertContains(self.client.get(reverse('plugins:netbox_change_approval:changerequest_inbox')), all_url)
         self.assertEqual(self.client.get(all_url).status_code, 200)
+
+    def test_missing_approver_group_is_shown_to_superusers(self):
+        inbox_url = reverse('plugins:netbox_change_approval:changerequest_inbox')
+        superuser = User.objects.create_user(username='root', is_superuser=True)
+        for user, group, shown in (
+            (superuser, None, True), (superuser, self.approvers, False), (self.alice, None, False),
+        ):
+            with self.subTest(user=user, group=group), \
+                    mock.patch.object(gating, '_default_approver_group', return_value=group):
+                self.client.force_login(user)
+                page = self.client.get(inbox_url).content.decode()
+                self.assertEqual('Set Approver Group' in page, shown)
 
     def test_menu_link_is_not_a_prefix_of_other_pages(self):
         # NetBox highlights a menu item whose address starts the current
