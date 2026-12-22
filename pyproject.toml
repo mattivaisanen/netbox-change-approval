@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "netbox-change-approval"
-version = "0.6.0"
+version = "0.7.0"
 description = "Require approval-group sign-off on changes to NetBox objects before they take effect, with auto-approval rules and a bypass permission for trusted users."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Matti" }]
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 # NetBox itself provides Django and everything else the plugin uses. The
 # supported NetBox versions are checked at startup (min_version in
 # netbox_change_approval/__init__.py).
@@ -23,6 +23,7 @@ classifiers = [
 [project.urls]
 Homepage = "https://github.com/mattivaisanen/netbox-change-approval"
 Documentation = "https://github.com/mattivaisanen/netbox-change-approval/tree/master/docs"
+Issues = "https://github.com/mattivaisanen/netbox-change-approval/issues"
 Changelog = "https://github.com/mattivaisanen/netbox-change-approval/blob/master/CHANGELOG.md"
 
 [tool.setuptools.packages.find]

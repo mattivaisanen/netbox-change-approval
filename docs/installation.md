@@ -5,7 +5,7 @@ environment (on a standard install, `source /opt/netbox/venv/bin/activate`
 first):
 
 ```bash
-pip install git+https://github.com/mattivaisanen/netbox-change-approval.git
+pip install git+https://github.com/mattivaisanen/netbox-change-approval.git@v0.7.0
 ```
 
 Add it to your NetBox `configuration.py`:
@@ -37,7 +37,7 @@ PLUGINS_CONFIG = {
 ```
 
 Superusers can also change these settings in NetBox, under **Change
-Approvals → Settings** (all except `exempt_models`). A value saved there
+Approval → Settings** (all except `exempt_models` and `netbox_url`). A value saved there
 overrides `configuration.py` until you press **Use configuration.py** next to
 it, and takes effect at once, without a restart. Each setting shows where its
 value comes from (*Saved here*, *From configuration.py* or *Default*).
@@ -56,12 +56,12 @@ Create the `Change Approvers` group (or whatever name you configured) under
 
 ## Upgrading
 
-`--force-reinstall --no-deps` makes pip fetch the latest code even if it
-thinks the installed version is current; then apply any new database changes
-and restart NetBox and its worker:
+Install the new version by its tag, apply any new database changes and restart
+NetBox and its worker. The tags are listed under
+[Releases](https://github.com/mattivaisanen/netbox-change-approval/releases).
 
 ```bash
-pip install --upgrade --force-reinstall --no-deps git+https://github.com/mattivaisanen/netbox-change-approval.git
+pip install --upgrade git+https://github.com/mattivaisanen/netbox-change-approval.git@v0.7.0
 cd /opt/netbox/netbox && python manage.py migrate
 sudo systemctl restart netbox netbox-rq
 ```
@@ -80,31 +80,43 @@ main. On netbox-branching releases without plugin resolvers, also add
 
 ## Uninstalling
 
-Removing the plugin doesn't break NetBox by itself, but leftovers do: the
-Notifications, Bookmarks, Subscriptions, Changelog and Journal Entries pages
-(and their API lists) give a server error once they hold a row about one of
-the plugin's objects, as does the page of a tag or custom field used on
-them, and a dashboard with the Pending Approvals widget falls back to the
-default one. `prepare_uninstall` deletes those rows, takes the plugin's
-object types off custom fields, custom links, export templates, saved
-filters, tags, event rules and permissions (deleting the ones only about
-change approval), deletes custom fields whose values are change requests or
-rules, takes the plugin's events off event rules, removes the widget and
-the plugin's search and job entries, and cancels its queued background jobs. Clear them first, while the
-plugin is still installed:
+Removing the plugin doesn't break NetBox by itself, but rows it leaves behind
+do. These give a server error once they hold a row about one of the plugin's
+objects:
+
+- the Notifications, Bookmarks, Subscriptions, Changelog and Journal Entries
+  pages, and their API lists
+- the page of a tag used on those objects, and before NetBox 4.7.7 of a custom
+  field
+
+A dashboard with the Pending Approvals widget falls back to the default one.
+
+So clean up first, while the plugin is still installed:
 
 ```bash
-cd /opt/netbox/netbox && python manage.py prepare_uninstall
+cd /opt/netbox/netbox && python manage.py prepare_change_approval_uninstall
 ```
 
-It shows what it will remove and asks before doing it (`--dry-run` only
-shows). It also warns about change requests that are still pending: decide
-them first, because once the plugin is gone pending edits and deletes are
-lost and pending new objects stay as normal objects. Change requests and
-rules are kept. They don't hold on to anything in NetBox: users, groups,
-sites and racks they mention can still be deleted after the plugin is gone,
-and installing it again later tidies up those links. Then take `netbox_change_approval` out of `PLUGINS` and
-`PLUGINS_CONFIG`, restart NetBox and its worker, and uninstall the package.
+It shows what it will remove and asks before doing it (`--dry-run` only shows,
+`--noinput` doesn't ask). It:
+
+- deletes those rows, and the plugin's search and job entries
+- takes the plugin's object types off custom fields, custom links, export
+  templates, saved filters, tags, event rules and permissions, and deletes the
+  ones that were only about change approval
+- deletes custom fields whose values are change requests or rules
+- takes the plugin's events off event rules and its widget off dashboards
+- cancels its queued background jobs
+- warns about pending requests: decide them first, because pending edits and
+  deletes are lost and pending new objects stay as normal objects
+
+Change requests and rules are kept. Users, groups, sites and racks they
+mention can still be deleted later, and installing the plugin again tidies up
+those links.
+
+Then take `netbox_change_approval` out of `PLUGINS` and `PLUGINS_CONFIG`,
+restart NetBox and its worker, and uninstall the package. The command's earlier
+name, `prepare_uninstall`, still works.
 
 To also delete all request history and rules, run
 `python manage.py migrate netbox_change_approval zero` before taking it out

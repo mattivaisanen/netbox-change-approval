@@ -6,7 +6,7 @@ NetBox `configuration.py`.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `default_approver_group` | str | `'Change Approvers'` | Name of the NetBox `Group` (`users.Group`) the **Default rule** (bottom of Change Approval → Approval Rules) starts with when it is created, and its fallback while it leaves the approver group blank. Set the group on the Default rule instead. If no such group exists, changes are still queued but only superusers can decide them. |
-| `exempt_models` | list[str] | `[]` | Emergency off switch: models the plugin doesn't touch at all, as `'app_label.model_name'` strings (e.g. `'extras.tag'`). Needs a restart; for normal use prefer a "Skip approval" Approval Rule. Applies in addition to this plugin's own models, which are always excluded regardless of this setting. |
+| `exempt_models` | list[str] | `[]` | Emergency off switch: models the plugin doesn't touch at all, as `'app_label.model_name'` strings (e.g. `'dcim.cable'`). Needs a restart; for normal use prefer a "Skip approval" Approval Rule. Applies in addition to this plugin's own models, which are always excluded regardless of this setting. |
 | `expire_pending_after_days` | int or None | `None` | Only the starting **Expire after (days)** of the Default rule when it is created. Set expiry on the Default rule instead. |
 | `pending_row_style` | str | `'by_action'` | How pending objects look in object lists and rack elevations: `'by_action'` (green new, blue edit, red delete, with the requested values) or `'outline'` (a single yellow outline). |
 | `group_components_with_parent` | bool | `True` | While a new device or VM waits for approval, its interfaces, ports, bays, modules, inventory items, VM disks and IP/MAC addresses on its interfaces belong to its request instead of getting their own. `False` gives each its own request again. |
@@ -29,7 +29,7 @@ Example:
 PLUGINS_CONFIG = {
     'netbox_change_approval': {
         'exempt_models': [
-            'extras.tag',
+            'dcim.cable',
         ],
         'pending_row_style': 'by_action',
         'group_components_with_parent': True,
@@ -38,6 +38,10 @@ PLUGINS_CONFIG = {
     },
 }
 ```
+
+`manage.py` commands such as `migrate` print a warning for a wrong value in
+`configuration.py`. The plugin then uses a safe value instead: a wrong
+`exempt_models` entry, for example, never turns approval off.
 
 ## Changing settings in NetBox
 
@@ -78,15 +82,16 @@ NetBox-managed data so they can change without a restart, and because they
 reuse infrastructure NetBox already has a UI for:
 
 - **Bypass permission** — Admin → Permissions (a standard `ObjectPermission`
-  with the custom action `bypass_approval`). See README "Letting specific users
-  skip approval entirely".
+  with the custom action `bypass_approval`). See
+  [Letting specific users skip approval entirely](usage.md#letting-specific-users-skip-approval-entirely).
 - **Approval rules** — Change Approval → Approval Rules. Who approves what,
   and what is auto-approved or skipped. Rows in the `ApprovalRule` table.
 - **Stand-ins** — Change Approval → Away / Stand-in. Each approver names
-  their own stand-in and the days they're away. See README "Backup
-  approvers".
+  their own stand-in and the days they're away. See
+  [Backup approvers](usage.md#backup-approvers).
 - **Notifications** — Operations → Event Rules, against the `Change Request`
-  object type. See README "Getting notified of pending changes".
+  object type. See
+  [Getting notified of pending changes](usage.md#getting-notified-of-pending-changes).
 
 ## Custom validators
 

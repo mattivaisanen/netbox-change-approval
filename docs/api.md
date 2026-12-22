@@ -64,7 +64,8 @@ page), `object_type` (`app.model`), `object_id`, `object_repr`, `action` and
 values; the id is null once the user is deleted, the username is kept),
 `submitted_at`, `decided_at`, `applied_at`, `expires_at`, `approver_group`
 (name), `required_approvals`, `auto_approved`, `auto_approved_by_rule` (name),
-`revision`, `reason`, `decision_comment` and `diff` (requested changes).
+`revision`, `reason`, `decision_comment` and `diff` (requested changes, with
+passwords and shared keys as `********`).
 
 Time to decision is `decided_at` minus `submitted_at`.
 

@@ -9,9 +9,9 @@ The brief this plugin was built against: gate changes to *any* NetBox object —
 core models and other plugins' models alike — without maintaining a per-model
 list, without depending on another plugin (notably not `netbox-branching`,
 whose schema-per-branch approach is far heavier than "queue this edit"), and
-without forking/monkey-patching NetBox's core views. Every design decision
-below follows from trying to satisfy all of that at once using only
-**documented, version-stable NetBox plugin extension points**.
+without forking NetBox. The gate itself uses only **documented NetBox plugin
+extension points**. Bulk actions and the marks in lists need more than those
+offer; see "Patched NetBox internals".
 
 Three NetBox facts made this possible, first confirmed against NetBox 4.2
 source and since re-checked against NetBox 4.7, the only version the plugin
@@ -71,6 +71,23 @@ of them, and connect one `pre_delete` receiver to all of them.
 | `branching.py` | Working alongside netbox-branching, if installed. |
 | `rule_access.py` | Only superusers may change approval rules. |
 
+## Patched NetBox internals
+
+These aren't part of NetBox's plugin interface and can change in any release.
+Check each one when testing a new NetBox version.
+
+| NetBox internal | Patched in | Why | If it is gone |
+|---|---|---|---|
+| `BulkEditView._update_objects` | `bulk.py` | Queue each object of a bulk edit on its own | Logs an error; a bulk edit needing approval is refused by the validator |
+| `BulkEditView.pre_save_operations` | `bulk.py` | See bulk edit's "Add ..." and "Remove ..." fields before the save | Logs an error; **those fields are no longer checked** |
+| `BulkImportView._save_object` | `bulk.py` | Queue updates made by an import | Logs an error; the validator refuses the import |
+| `save()` and `delete()` of gated models | `backstop.py`, `bulk.py` | Tell an object's own save or delete from the ones it causes | Public Django methods |
+| `NetBoxTable.configure` | `table_styling.py` | Mark pending rows in every list | Logs a warning, no marks |
+| `RackElevationSVG._setup_drawing`, `_draw_device`, `draw_face` | `rack_styling.py` | Mark pending devices in rack elevations | Logs a warning, no marks |
+| `extras.views.render` and `NotificationTable` | `notification_by.py` | Say who did it in notifications | Logs a warning, no names |
+| Copy of `htmx/notifications.html` | `templates/.../inc/notifications.html` | The same, in the bell's menu | Compare it with NetBox's own and copy its changes |
+| Changelog and journal views in `registry['views']` | `views/requests.py` | Apply the request page's access rule to its tabs | Check that both tabs still refuse a user without access |
+
 ## Plugin settings
 
 Always read a setting with `plugin_settings.get_setting(key)`, never NetBox's
@@ -80,6 +97,10 @@ knows that. Saved values are read when used (cached for one web request at
 most), never at startup, so a change applies at once in every process and in
 the worker. Saving a value equal to `configuration.py`'s deletes the row, so
 the table only holds real differences.
+
+`check_settings()` is a Django system check that warns about wrong values in
+`configuration.py`. It runs with `manage.py` commands, not under gunicorn, so
+code reading a setting must cope with a wrong value too.
 
 To add a setting, add a `Setting` to `plugin_settings.SETTINGS` (key, label,
 help text, kind) and a default in `__init__.py`'s `default_settings`; the page
@@ -95,7 +116,7 @@ database value must never override it.
 A change set is a named, user-owned `batch_id`. While a set is active for a
 user, `changesets._join` gives each of their new change requests the set's
 `batch_id`, so everything built for bulk actions (one inbox item, one
-notification, deciding all at once, `views._batch_targets()`) works for change
+notification, deciding all at once, `views.common._batch_targets()`) works for change
 sets unchanged. The only new rule is the draft: requests in a draft set are
 left out of approver queues, inboxes and notifications
 (`changesets.draft_batch_ids()`, hooked into `permissions.py` and
@@ -212,6 +233,25 @@ So both auto-approved delete and auto-approved create just log a
 write already in flight proceed as the approved action, instead of calling
 `apply()` at all.
 
+## What rejecting a new object removes
+
+Deleting the object cascades to whatever points at it.
+`components.others_objects_inside()` collects that first, and
+`_remove_created_object()` raises `CreatedObjectInUse` if any of it isn't part
+of the request. Components of a new device or VM are part of it, unless they
+are older than the device or have a request of their own.
+
+## Changes without a user
+
+`gate()` lets everything through when no logged-in user is behind the change:
+`manage.py` commands, `nbshell`, migrations and NetBox's own housekeeping.
+
+## Secret fields
+
+`serialization.is_secret()` recognizes password and shared key fields by name.
+The stored diff keeps the value, since applying needs it. Anything that shows
+or sends a diff must use `diff_display` or `serialization.masked_diff()`.
+
 ## Create is different: written immediately, not queued
 
 Every other action in this plugin follows "capture a diff → abort the write →
@@ -255,7 +295,7 @@ the only thing standing between two conflicting creates.
 
 ## Retraction: a fourth status, not a REJECTED alias
 
-`ChangeRequest.retract()` (`views.ChangeRequestRetractView`) lets the original
+`ChangeRequest.retract()` (`views.decisions.ChangeRequestRetractView`) lets the original
 submitter withdraw their own still-pending request. It could have reused
 `reject()` and the existing `REJECTED` status — the write-side handling is
 identical (CREATE deletes the object, UPDATE/DELETE just close the request,
@@ -335,20 +375,19 @@ execution in a context manager. If the resolved view is one of NetBox's
 bulk action touches gets its own `ChangeRequest` row (so locking and per-object
 diffs stay simple), but all of them share that one `batch_id` — the approval
 queue groups them, and approving/rejecting iterates every pending row sharing
-the batch at once (`views._batch_targets()`).
+the batch at once (`views.common._batch_targets()`).
 
-## Notifications: no event-firing code, on purpose
+## Notifications and events
 
-`ChangeRequest` is a plain `NetBoxModel` subclass, which means
-`object_created`/`object_updated` Event Rule events fire for it automatically —
-the exact same mechanism NetBox uses for every other model's webhooks. There is
-deliberately no custom `EventType` registration or event-firing code in this
-plugin: operators configure a normal Event Rule against the `Change Request`
-object type with a condition on `status`, exactly as they would for any other
-NetBox object. If you're tempted to add a custom event type for this, don't —
-it'd be strictly more code for strictly less flexibility (conditions can
-already distinguish auto-approved vs. pending vs. rejected via the `status` and
-`auto_approved` fields in the webhook payload).
+`ChangeRequest` is a `NetBoxModel`, so NetBox's own `object_created` and
+`object_updated` Event Rules work on it as on any other object.
+
+`notifications.py` adds event types of its own ("Change request approved",
+...). `register_event_types()` registers them with NetBox at startup, and
+`notify()` creates the bell notifications and queues the event, so an Event
+Rule can send exactly those to a webhook with the recipients in its data. New
+kinds of news need an event type there, a `notify()` call where it happens, and
+a row in the table in `docs/usage.md`.
 
 ## The top-level nav tab, and why the ticker moved to the Approvals page
 
@@ -505,7 +544,7 @@ they are deleted.
 
 **Uninstalling the plugin entirely** — removing it from `PLUGINS`, uninstalling
 the package — stops all gating immediately, but doesn't touch the database by
-itself. Run `manage.py prepare_uninstall` first: NetBox's Notifications,
+itself. Run `manage.py prepare_change_approval_uninstall` first: NetBox's Notifications,
 Bookmarks and Subscriptions tables prefetch each row's `object`, and a row
 whose content type has no model class any more makes that prefetch fail (500
 on the whole page); a dashboard config naming an unregistered widget class
@@ -528,7 +567,7 @@ that stay either way:
   export step first, that's permanent deletion of however many years of
   approval history existed. Export anything worth keeping before reverse-
   migrating, not after.
-- `prepare_uninstall` deletes permissions that only cover this plugin's
+- `prepare_change_approval_uninstall` deletes permissions that only cover this plugin's
   object types (the auto-managed `is_approver_sync` one included) and takes
   its types off mixed ones. A `bypass_approval` action an admin added to a
   permission for other object types stays: it does nothing once the plugin
@@ -585,12 +624,19 @@ for exactly that reason — do the same in any test that calls them standalone,
 or you'll recursively queue a second pending change instead of actually
 applying the first one.
 
-## CI
+Style: `ruff check .` with the settings in `pyproject.toml`.
 
-`.github/workflows/test.yml` checks out each NetBox version in its matrix
-(currently 4.7.0 and 4.7.3) alongside this plugin, installs both, writes a
-`configuration.py`, runs migrations, checks for migration drift (see
-"Migrations" above), and runs the test suite.
+Text users see goes through gettext (`_('...') % {...}`, never an f-string).
+The plugin ships no translations yet.
+
+## CI and releases
+
+`.github/workflows/test.yml` tests pull requests on the newest supported
+NetBox. Run it by hand from the Actions tab before a release: it then tests
+the oldest one too. To release, set the version in `pyproject.toml` and
+`__init__.py`, date the changelog entry, and update the tag in the install
+commands. After the merge, tag it `vX.Y.Z` and publish a GitHub release with
+the changelog entry as its text.
 
 ## Roadmap / known gaps
 
