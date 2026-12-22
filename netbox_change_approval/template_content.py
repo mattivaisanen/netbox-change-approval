@@ -1,5 +1,4 @@
 from core.models import ObjectType
-
 from netbox.plugins import PluginTemplateExtension
 
 from .discovery import iter_gated_models, model_label
@@ -40,9 +39,7 @@ class PendingChangeBanner(PluginTemplateExtension):
                 'is_submitter': request is not None and parent_request.submitted_by_id == request.user.pk,
             })
 
-        from . import pending_marks
-
-        from . import amend
+        from . import amend, pending_marks
 
         request = self.context.get('request')
         update_url = None
@@ -204,4 +201,11 @@ class ChangeSetBanner(PluginTemplateExtension):
         })
 
 
-template_extensions = [PendingChangeBanner, PendingRowStyles, InboxNavButton, AmendEditNotice, _panel_class(), ChangeSetBanner]
+template_extensions = [
+    PendingChangeBanner,
+    PendingRowStyles,
+    InboxNavButton,
+    AmendEditNotice,
+    _panel_class(),
+    ChangeSetBanner,
+]

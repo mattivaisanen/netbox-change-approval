@@ -121,7 +121,9 @@ class GatingTests(TestCase):
         obj = _gate_and_save(unsaved, self.alice)
 
         self.assertTrue(Manufacturer.objects.filter(slug='acme').exists())
-        self.assertFalse(ChangeRequest.objects.filter(object_id=obj.pk, status='pending').exists())  # never tagged — already decided
+        self.assertFalse(
+            ChangeRequest.objects.filter(object_id=obj.pk, status='pending').exists()
+        )  # never tagged — already decided
 
         change_request = ChangeRequest.objects.get(object_id=obj.pk, action=ActionChoices.CREATE)
         self.assertEqual(change_request.status, StatusChoices.APPLIED)

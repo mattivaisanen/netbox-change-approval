@@ -16,7 +16,7 @@ whatever the action.
 """
 from django.core.exceptions import FieldDoesNotExist
 
-from .models import ActionChoices, ChangeRequest, StatusChoices
+from .models import ChangeRequest, StatusChoices
 
 STYLE_BY_ACTION = 'by_action'
 STYLE_OUTLINE = 'outline'

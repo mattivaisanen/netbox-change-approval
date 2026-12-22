@@ -31,7 +31,12 @@ class AwayView(ConditionalLoginRequiredMixin, View):
         current = absence.current_for(request.user)
         initial = {'starts': timezone.localdate()}
         if current is not None:
-            initial = {'stand_in': current.stand_in, 'starts': current.starts, 'ends': current.ends, 'note': current.note}
+            initial = {
+                'stand_in': current.stand_in,
+                'starts': current.starts,
+                'ends': current.ends,
+                'note': current.note,
+            }
         return self._render(request, forms.AwayForm(initial=initial, user=request.user), current)
 
     def post(self, request):

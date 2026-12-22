@@ -12,6 +12,7 @@ import random
 
 from django.middleware.csrf import get_token
 from django.template.loader import render_to_string
+
 # Not gettext_lazy: DashboardWidget.__str__ returns `self.title` (derived from
 # default_title) directly, with no str() wrapper — Python's __str__ dunder
 # requires an actual str back, and a lazy proxy fails that with "__str__
@@ -26,7 +27,6 @@ from extras.dashboard.utils import register_widget
 from extras.dashboard.widgets import DashboardWidget
 
 from . import features, permissions
-
 
 # Shown when nothing waits on the user: a random drawing from
 # templates/netbox_change_approval/inc/idle/ and a random line, IDLE_LINES

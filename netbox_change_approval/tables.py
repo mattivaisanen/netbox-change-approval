@@ -5,8 +5,8 @@ from django.utils.translation import gettext_lazy as _
 
 from netbox.tables import NetBoxTable, columns
 
-from .rule_access import RuleActionsColumn
 from .models import ApprovalRule, ChangeRequest
+from .rule_access import RuleActionsColumn
 
 
 class ApprovalRuleTable(NetBoxTable):
@@ -67,7 +67,7 @@ _DECISION_BUTTONS = """
 <a data-nbca-modal href="{% url 'plugins:netbox_change_approval:changerequest_discard' pk=record.pk %}?return_url={{ request.get_full_path|urlencode }}"
    class="btn btn-sm btn-primary" title="Discard"><i class="mdi mdi-delete-outline"></i></a>
 {% endif %}
-"""
+"""  # noqa: E501 (addresses can't be wrapped)
 
 
 class _DecisionActionsColumn(columns.ActionsColumn):
@@ -136,4 +136,8 @@ class ChangeRequestTable(NetBoxTable):
             return record.approving_rule
         if value is None:
             return str(record.decided_by_label or '—')
-        return format_html('<a href="{}">{}</a>', value.get_absolute_url(), value) if hasattr(value, 'get_absolute_url') else str(value)
+        return (
+            format_html('<a href="{}">{}</a>', value.get_absolute_url(), value)
+            if hasattr(value, 'get_absolute_url')
+            else str(value)
+        )

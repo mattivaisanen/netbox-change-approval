@@ -132,7 +132,10 @@ def _highlight_pending_rows(table):
             change_request = _lookup(record)
             if change_request is None:
                 return None
-            if change_request.object_id != getattr(record, 'pk', None) or change_request.content_type_id != content_type.pk:
+            if (
+                change_request.object_id != getattr(record, 'pk', None)
+                or change_request.content_type_id != content_type.pk
+            ):
                 return f'Part of new {change_request.object_repr} (request #{change_request.pk})'
             if change_request.action != ActionChoices.UPDATE:
                 return None

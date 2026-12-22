@@ -12,7 +12,13 @@ from users.models import Group, User
 
 from .. import features, gating, permissions, plugin_settings
 from ..models import (
-    ActionChoices, ApprovalRule, ApproverAbsence, ChangeRequest, ChangeRequestComment, RuleOutcomeChoices, StatusChoices,
+    ActionChoices,
+    ApprovalRule,
+    ApproverAbsence,
+    ChangeRequest,
+    ChangeRequestComment,
+    RuleOutcomeChoices,
+    StatusChoices,
 )
 from .utils import fake_request, seen
 

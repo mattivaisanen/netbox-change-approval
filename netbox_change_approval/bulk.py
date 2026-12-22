@@ -37,7 +37,6 @@ from .context import batch_collector, delete_scope_open
 from .discovery import is_gated_model
 from .exceptions import ChangeApprovalRequired
 
-
 #: True while an outer delete() is already isolated: a delete it triggers itself
 #: must not be isolated again, or the outer delete would carry on without it.
 _in_isolated_delete = ContextVar('netbox_change_approval.in_isolated_delete', default=False)

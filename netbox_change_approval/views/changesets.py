@@ -106,6 +106,8 @@ class ChangeSetView(ConditionalLoginRequiredMixin, View):
         elif action == 'discard':
             count = changesets.discard(change_set, request.user)
             changesets.leave(request)
-            messages.success(request, _('Discarded the change set and withdrew %(count)d change(s).') % {'count': count})
+            messages.success(
+                request, _('Discarded the change set and withdrew %(count)d change(s).') % {'count': count}
+            )
             return redirect(reverse('plugins:netbox_change_approval:changeset_list'))
         return redirect(change_set.get_absolute_url())

@@ -1,7 +1,8 @@
 """
 Constraint-matching engine for ApprovalRule (see models.py). A rule's
-`constraint` field uses the exact same shape as NetBox's own ObjectPermission.constraints: a Django ORM filter dict, or a
-list of such dicts which are OR'd together. An empty/null constraint matches
+`constraint` field uses the exact same shape as NetBox's own
+ObjectPermission.constraints: a Django ORM filter dict, or a list of such
+dicts which are OR'd together. An empty/null constraint matches
 unconditionally. This is a deliberate reuse of a format NetBox admins already know
 from the stock Permissions UI, rather than a plugin-specific rule language.
 

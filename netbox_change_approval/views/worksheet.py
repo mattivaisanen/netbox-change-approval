@@ -25,8 +25,14 @@ class WorkSheetView(ConditionalLoginRequiredMixin, View):
         # Only jobs from requests this user may see (object view permissions).
         visible = permissions.visible_change_requests(request.user, ChangeRequest.objects.all())
         tasks = open_tasks().filter(change_request__in=visible)
-        site = Site.objects.filter(pk=request.GET.get('site') or None).first() if request.GET.get('site', '').isdigit() else None
-        rack = Rack.objects.filter(pk=request.GET.get('rack')).first() if request.GET.get('rack', '').isdigit() else None
+        site = (
+            Site.objects.filter(pk=request.GET.get('site') or None).first()
+            if request.GET.get('site', '').isdigit()
+            else None
+        )
+        rack = (
+            Rack.objects.filter(pk=request.GET.get('rack')).first() if request.GET.get('rack', '').isdigit() else None
+        )
         done = WorkTask.objects.filter(
             change_request__status=StatusChoices.APPLIED, done_at__isnull=False, change_request__in=visible,
         )

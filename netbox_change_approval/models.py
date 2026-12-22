@@ -2,8 +2,8 @@ import uuid
 
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
-from django.core.validators import MaxValueValidator, MinValueValidator
 from django.core.serializers.json import DjangoJSONEncoder
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.urls import reverse
 from django.utils import timezone
@@ -559,7 +559,9 @@ class ChangeRequest(KeepsUserNames, NetBoxModel):
         if it was logged before rule names were recorded)."""
         if not self.auto_approved:
             return ''
-        return self.auto_approved_by_rule_name or (str(self.auto_approved_by_rule) if self.auto_approved_by_rule_id else '')
+        return self.auto_approved_by_rule_name or (
+            str(self.auto_approved_by_rule) if self.auto_approved_by_rule_id else ''
+        )
 
     def get_action_color(self):
         # The changelog's own colors (green/blue/red), read from NetBox's
@@ -1061,7 +1063,9 @@ class ApproverAbsence(models.Model):
         verbose_name=_('stand-in'),
     )
     starts = models.DateField(verbose_name=_('from'))
-    ends = models.DateField(null=True, blank=True, verbose_name=_('until'), help_text=_('Last day away. Empty: until cleared.'))
+    ends = models.DateField(
+        null=True, blank=True, verbose_name=_('until'), help_text=_('Last day away. Empty: until cleared.')
+    )
     note = models.CharField(max_length=200, blank=True)
 
     class Meta:
@@ -1089,15 +1093,24 @@ class WorkTask(KeepsUserNames, models.Model):
         on_delete=models.CASCADE,
         related_name='work_tasks',
     )
-    site = models.ForeignKey(to='dcim.Site', db_constraint=False, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
-    rack = models.ForeignKey(to='dcim.Rack', db_constraint=False, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    site = models.ForeignKey(
+        to='dcim.Site', db_constraint=False, on_delete=models.SET_NULL, null=True, blank=True, related_name='+'
+    )
+    rack = models.ForeignKey(
+        to='dcim.Rack', db_constraint=False, on_delete=models.SET_NULL, null=True, blank=True, related_name='+'
+    )
     text = models.CharField(max_length=300)
     links = models.JSONField(
         default=list, blank=True,
         help_text=_('Names in the text to link, as [text, url] pairs in order.'),
     )
     done_by = models.ForeignKey(
-        to=settings.AUTH_USER_MODEL, db_constraint=False, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        to=settings.AUTH_USER_MODEL,
+        db_constraint=False,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='+',
     )
     done_by_name = _username_field()
     done_by_label = UserLabel()
@@ -1165,7 +1178,12 @@ class PluginSetting(KeepsUserNames, models.Model):
     value = models.JSONField(null=True, blank=True)
     updated = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(
-        to=settings.AUTH_USER_MODEL, db_constraint=False, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        to=settings.AUTH_USER_MODEL,
+        db_constraint=False,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='+',
     )
     updated_by_name = _username_field()
     updated_by_label = UserLabel()

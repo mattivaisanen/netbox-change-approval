@@ -38,6 +38,7 @@ class EventRuleOnChangeRequestTests(TestCase):
         from django.contrib.contenttypes.models import ContentType
 
         from extras.events import EventContext, process_event_queue
+
         from ..models import ChangeRequest
 
         webhook = Webhook.objects.create(name='hook', payload_url='http://hook.test/', http_method='POST')
@@ -182,8 +183,8 @@ class WebhookEmailsAndCommentsTests(TestCase):
     def test_comment_runs_object_updated_rules(self):
         from unittest import mock
 
-        from ..models import ChangeRequestComment
         from .. import notifications
+        from ..models import ChangeRequestComment
 
         change_request = self._request('cm')
         with mock.patch('extras.events.flush_events') as flush, self.captureOnCommitCallbacks(execute=True):
@@ -262,8 +263,8 @@ class WebhookMessageTests(TestCase):
     def test_comment_message(self):
         from unittest import mock
 
-        from ..models import ChangeRequestComment
         from .. import notifications
+        from ..models import ChangeRequestComment
 
         change_request = self._request('m3')
         with mock.patch('extras.events.flush_events') as flush, self.captureOnCommitCallbacks(execute=True):
@@ -311,7 +312,9 @@ class WebhookMessageTemplateTests(TestCase):
                      'notifications': 'on', 'widget_drawings': 'on', 'status_changes': 'on',
                      'webhook_message': '{{ title }} #{{ id }} by {{ by }} <{{ by_email }}>\r\n{{ link }}'})
         self.client.post(reverse('plugins:netbox_change_approval:settings'), data)
-        text = notifications.event_data(change_request, notifications.NEEDS_APPROVAL, [], actor=self.submitter)['message']
+        text = notifications.event_data(change_request, notifications.NEEDS_APPROVAL, [], actor=self.submitter)[
+            'message'
+        ]
         self.assertEqual(text, f'Change request needs your approval #{change_request.pk} by sub <sub@example.com>\n'
                                f'{change_request.get_absolute_url()}')
 

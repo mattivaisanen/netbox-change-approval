@@ -67,7 +67,8 @@ class Setting:
 
 SETTINGS = (
     Setting(
-        'pending_row_style', _('Pending row style'),
+        'pending_row_style',
+        _('Pending row style'),
         _('How pending objects look in object lists and rack elevations.'),
         KIND_CHOICE,
         choices=(
@@ -76,71 +77,98 @@ SETTINGS = (
         ),
     ),
     Setting(
-        'group_components_with_parent', _('Group components with their new device or VM'),
-        _('Interfaces, ports, IPs and other components of a device or VM waiting for approval '
-          'belong to its request instead of getting their own.'),
+        'group_components_with_parent',
+        _('Group components with their new device or VM'),
+        _(
+            'Interfaces, ports, IPs and other components of a device or VM waiting for approval '
+            'belong to its request instead of getting their own.'
+        ),
         KIND_BOOL,
     ),
     Setting(
-        'work_sheets', _('Field work sheet'),
+        'work_sheets',
+        _('Field work sheet'),
         _('Turn approved changes that need work on site into tasks on the Work Sheet.'),
         KIND_BOOL,
     ),
     Setting(
-        'change_sets', _('Change sets'),
+        'change_sets',
+        _('Change sets'),
         _('Let people collect several changes in a change set and submit them for approval as one.'),
         KIND_BOOL,
     ),
     Setting(
-        'scheduled_approvals', _('Scheduled approvals'),
-        _('Approvers can give a time to apply an approved change, such as a maintenance window. '
-          'Off: changes apply when approved; ones already scheduled still apply at their time.'),
+        'scheduled_approvals',
+        _('Scheduled approvals'),
+        _(
+            'Approvers can give a time to apply an approved change, such as a maintenance window. '
+            'Off: changes apply when approved; ones already scheduled still apply at their time.'
+        ),
         KIND_BOOL,
     ),
     Setting(
-        'send_back', _('Send back'),
-        _('Approvers can send a request back to its submitter for changes instead of rejecting it. '
-          'Off: requests already sent back can still be revised.'),
+        'send_back',
+        _('Send back'),
+        _(
+            'Approvers can send a request back to its submitter for changes instead of rejecting it. '
+            'Off: requests already sent back can still be revised.'
+        ),
         KIND_BOOL,
     ),
     Setting(
-        'comments', _('Comments'),
+        'comments',
+        _('Comments'),
         _('Anyone who can see a request can comment on it. Off: earlier comments stay visible.'),
         KIND_BOOL,
     ),
     Setting(
-        'stand_ins', _('Stand-ins'),
-        _('Approvers who are away can name a stand-in on the Away page, who decides for them. '
-          'Off: the page is closed and approvals go to the group members only.'),
+        'stand_ins',
+        _('Stand-ins'),
+        _(
+            'Approvers who are away can name a stand-in on the Away page, who decides for them. '
+            'Off: the page is closed and approvals go to the group members only.'
+        ),
         KIND_BOOL,
     ),
     Setting(
-        'notifications', _('Notifications'),
+        'notifications',
+        _('Notifications'),
         _('NetBox notifications (the bell) about change requests. Off: none; Event Rules still run.'),
         KIND_BOOL,
     ),
     Setting(
-        'widget_drawings', _('Widget drawings'),
+        'widget_drawings',
+        _('Widget drawings'),
         _('The animated drawing in the Pending Approvals widget when nothing is waiting.'),
         KIND_BOOL,
     ),
     Setting(
-        'status_changes', _('Status changes without approval'),
-        _('Edits that change only the status of an object (planned to active and so on) apply at once, unless '
-          'a "Needs approval" rule other than the Default rule covers the object. Off: they need approval like any other edit.'),
+        'status_changes',
+        _('Status changes without approval'),
+        _(
+            'Edits that change only the status of an object (planned to active and so on) apply at once, unless '
+            'a "Needs approval" rule other than the Default rule covers the object. '
+            'Off: they need approval like any other edit.'
+        ),
         KIND_BOOL,
     ),
     Setting(
-        'background_threshold', _('Background jobs'),
-        _('Approving or rejecting at least this many changes at once runs as a NetBox background job, '
-          'so a big decision cannot time out. 1: always. Empty: never.'),
+        'background_threshold',
+        _('Background jobs'),
+        _(
+            'Approving or rejecting at least this many changes at once runs as a NetBox background job, '
+            'so a big decision cannot time out. 1: always. Empty: never.'
+        ),
         KIND_NUMBER,
     ),
     Setting(
-        'webhook_message', _('Webhook message'),
-        _('The text webhooks get as {{ data.message }}, in Jinja2. Variables: by, by_email, title, action, '
-          'object_type, object, comment, link, id, status, reason, submitted_by, submitted_by_email, '
-          'approver_group. Teams needs a blank line between lines. Empty: the default text.'),
+        'webhook_message',
+        _('Webhook message'),
+        _(
+            'The text webhooks get as {{ data.message }}, in Jinja2. Variables: by, by_email, title, action, '
+            'object_type, object, comment, link, id, status, reason, submitted_by, submitted_by_email, '
+            'approver_group. Teams needs a blank line between lines. Empty: the default text.'
+        ),
         KIND_TEMPLATE,
     ),
 )

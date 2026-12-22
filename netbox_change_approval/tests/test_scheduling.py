@@ -50,7 +50,9 @@ class ScheduledApplyTests(TestCase):
         self.assertTrue(ChangeRequest.is_object_locked(change_request.content_type, change_request.object_id))
         pending = ChangeRequest.objects.filter(status=StatusChoices.PENDING)
         self.assertNotIn(change_request, permissions.approver_queue(self.approver, pending))
-        note = Notification.objects.get(user=self.submitter, object_type=ContentType.objects.get_for_model(ChangeRequest))
+        note = Notification.objects.get(
+            user=self.submitter, object_type=ContentType.objects.get_for_model(ChangeRequest)
+        )
         self.assertEqual(note.event_type, notifications.SCHEDULED)
 
         self.assertEqual(scheduling.apply_due(), 0)
@@ -88,7 +90,10 @@ class ScheduledApplyTests(TestCase):
         self.assertIsNone(change_request.scheduled_for)
         ChangeRequest.objects.filter(pk=change_request.pk).update(scheduled_for=when, scheduled_by=self.approver)
         from ..models import ChangeRequestApproval
-        ChangeRequestApproval.objects.create(change_request=change_request, user=self.approver, revision=change_request.revision)
+
+        ChangeRequestApproval.objects.create(
+            change_request=change_request, user=self.approver, revision=change_request.revision
+        )
         self.client.post(url, {'action': 'apply_now'})
         change_request.refresh_from_db()
         self.assertEqual(change_request.status, StatusChoices.APPLIED)

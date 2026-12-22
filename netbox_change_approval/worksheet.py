@@ -113,7 +113,8 @@ def _device_tasks(change_request, device):
     device_type = device.device_type
     if change_request.action == ActionChoices.CREATE:
         if device.rack_id:
-            text = f'Mount {_r(device)} ({device_type}) in {_place(device.rack, device.position, device.face, device_type)}'
+            place = _place(device.rack, device.position, device.face, device_type)
+            text = f'Mount {_r(device)} ({device_type}) in {place}'
         else:
             text = f'Install {_r(device)} ({device_type}) at {_r(device.site)}'
         tasks = [_task(device.site, device.rack, text)]
@@ -255,9 +256,17 @@ def _vm_tasks(change_request, vm):
 def _module_tasks(change_request, module):
     site, rack = _location(module.device)
     if change_request.action == ActionChoices.CREATE:
-        return [_task(site, rack, f'Insert module {module.module_type} into {_r(module.device)} bay {_r(module.module_bay)}')]
+        return [
+            _task(
+                site, rack, f'Insert module {module.module_type} into {_r(module.device)} bay {_r(module.module_bay)}'
+            )
+        ]
     if change_request.action == ActionChoices.DELETE:
-        return [_task(site, rack, f'Remove module {module.module_type} from {_r(module.device)} bay {_r(module.module_bay)}')]
+        return [
+            _task(
+                site, rack, f'Remove module {module.module_type} from {_r(module.device)} bay {_r(module.module_bay)}'
+            )
+        ]
     return []
 
 

@@ -7,7 +7,7 @@ from netbox.context import current_request
 from users.models import Group, User
 
 from .. import gating, worksheet
-from ..models import ActionChoices, ChangeRequest, StatusChoices, WorkTask
+from ..models import ActionChoices, ChangeRequest, WorkTask
 from .utils import fake_request
 
 PLUGINS_CONFIG_OFF = {
@@ -30,7 +30,9 @@ class WorkSheetTests(TestCase):
         cls.rack = Rack.objects.create(name='A3', site=cls.site)
         cls.rack2 = Rack.objects.create(name='A4', site=cls.site)
         manufacturer = Manufacturer.objects.create(name='M', slug='m')
-        cls.device_type = DeviceType.objects.create(manufacturer=manufacturer, model='Switch 48', slug='sw48', u_height=2)
+        cls.device_type = DeviceType.objects.create(
+            manufacturer=manufacturer, model='Switch 48', slug='sw48', u_height=2
+        )
         InterfaceTemplate.objects.create(device_type=cls.device_type, name='eth1', type='1000base-t')
         cls.role = DeviceRole.objects.create(name='R', slug='r')
 
@@ -116,7 +118,9 @@ class InboxFieldWorkTests(WorkSheetTests):
         self.client.force_login(self.alice)
         inbox_url = reverse('plugins:netbox_change_approval:changerequest_inbox')
         self.assertContains(self.client.get(inbox_url), 'sw9</a> (Switch 48)')
-        response = self.client.post(reverse('plugins:netbox_change_approval:worksheet'), {'task': task.pk, 'back': 'inbox'})
+        response = self.client.post(
+            reverse('plugins:netbox_change_approval:worksheet'), {'task': task.pk, 'back': 'inbox'}
+        )
         self.assertTrue(response.url.startswith(inbox_url))
         task.refresh_from_db()
         self.assertIsNotNone(task.done_at)
@@ -128,7 +132,6 @@ class ComponentTasksTests(WorkSheetTests):
         """A cable patched to the new device from the edit form (validated
         before NetBox's transaction, so the request was refreshed before the
         cable existed) still gets its own task once the device is approved."""
-        from django.db import transaction
 
         device, change_request = self._create_device(name='sw7')
         panel = Device.objects.create(name='pp7', site=self.site, device_type=self.device_type, role=self.role)
@@ -253,8 +256,9 @@ class TaskLinkOrderTests(TestCase):
                          [['sw1', '/d/1'], ['eth1', '/i/1'], ['pp1', '/d/2'], ['1', '/i/2']])
 
     def test_device_type_name_is_not_linked_to_another_device(self):
-        from ..worksheet import _task, _refs  # noqa: F401
         import netbox_change_approval.worksheet as ws
+
+        from ..worksheet import _refs, _task  # noqa: F401
 
         ws._refs = []
         ws._r(type('X', (), {'__str__': lambda self: 'sw1', 'get_absolute_url': lambda self: '/d/1'})())

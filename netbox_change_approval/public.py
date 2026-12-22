@@ -25,8 +25,8 @@ __all__ = (
     'ACTION_CREATE',
     'ACTION_DELETE',
     'ACTION_UPDATE',
-    'ActionChoices',
-    'ChangeApprovalRequired',
+    'ActionChoices',  # noqa: F822 (loaded lazily, see _LAZY)
+    'ChangeApprovalRequired',  # noqa: F822 (loaded lazily, see _LAZY)
     'OPEN_STATUSES',
     'STATUS_APPLIED',
     'STATUS_EXPIRED',
@@ -34,7 +34,7 @@ __all__ = (
     'STATUS_REJECTED',
     'STATUS_RETRACTED',
     'STATUS_RETURNED',
-    'StatusChoices',
+    'StatusChoices',  # noqa: F822 (loaded lazily, see _LAZY)
     'batch',
     'current_batch',
     'is_gated',

@@ -61,7 +61,8 @@ class InboxView(ConditionalLoginRequiredMixin, View):
             # sheet page still lists everything a user may see.
             open_tasks = worksheet.open_tasks().filter(change_request__submitted_by=user)
             field_work_total = open_tasks.count()
-            field_work = list(open_tasks.select_related('site', 'rack', 'change_request').order_by('site__name', 'rack__name', 'pk')[:50])
+            field_work = open_tasks.select_related('site', 'rack', 'change_request')
+            field_work = list(field_work.order_by('site__name', 'rack__name', 'pk')[:50])
         return render(request, 'netbox_change_approval/inbox.html', {
             'sections': sections,
             'inbox_count': sum(s['total'] for s in sections if s['counted']),

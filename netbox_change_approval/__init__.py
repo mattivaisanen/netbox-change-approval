@@ -78,12 +78,16 @@ class NetBoxChangeApprovalConfig(PluginConfig):
     def ready(self):
         super().ready()
 
-        from . import backstop, permissions, signals  # noqa: F401  (connects pre_delete/post_save receivers)
-        from . import widgets  # noqa: F401  (runs @register_widget)
-        from . import expiry  # noqa: F401  (registers the hourly expiry job)
-        from . import scheduling  # noqa: F401  (registers the scheduled-apply job)
-        from . import background  # noqa: F401  (defines the decision job)
-        from . import notifications
+        from . import (  # noqa: F401  (connects pre_delete/post_save receivers)
+            background,  # noqa: F401  (defines the decision job)
+            backstop,
+            expiry,  # noqa: F401  (registers the hourly expiry job)
+            notifications,
+            permissions,
+            scheduling,  # noqa: F401  (registers the scheduled-apply job)
+            signals,
+            widgets,  # noqa: F401  (runs @register_widget)
+        )
         from .bulk import patch_bulk_views
         from .discovery import wire_up_gated_models
         from .rack_styling import patch_rack_elevation_svg

@@ -101,7 +101,9 @@ class ChangeRequestApproveView(_ChangeRequestDecisionView):
             messages.error(request, _('Not applied: %(error)s Reject this request and resubmit it.') % {'error': e})
             return redirect(self.change_request.get_absolute_url())
         except (ValidationError, FieldDoesNotExist) as e:
-            messages.error(request, _('Not applied: %(error)s') % {'error': '; '.join(getattr(e, 'messages', [str(e)]))})
+            messages.error(
+                request, _('Not applied: %(error)s') % {'error': '; '.join(getattr(e, 'messages', [str(e)]))}
+            )
             return redirect(self.change_request.get_absolute_url())
         except approvals.AlreadyDecided as e:
             messages.warning(request, str(e))
@@ -399,14 +401,20 @@ class _BulkDecisionView(_PopupRedirectMixin, ConditionalLoginRequiredMixin, View
 
         form = forms.ChangeRequestBulkRejectForm(request.POST) if self.decision == 'reject' else None
         if '_confirm' not in request.POST or (form is not None and not form.is_valid()):
-            return _confirm_page(request, self.template_name, {
-                'decision': self.decision,
-                'seen': approvals.format_revisions(cr for group in self._groups(selected) for cr in group),
-                'selected': list(selected.order_by('-submitted_at').select_related('submitted_by', 'content_type')),
-                'pks': list(selected.values_list('pk', flat=True)),
-                'form': form if form is not None and '_confirm' in request.POST else forms.ChangeRequestBulkRejectForm(),
-                'return_url': return_url,
-            })
+            return _confirm_page(
+                request,
+                self.template_name,
+                {
+                    'decision': self.decision,
+                    'seen': approvals.format_revisions(cr for group in self._groups(selected) for cr in group),
+                    'selected': list(selected.order_by('-submitted_at').select_related('submitted_by', 'content_type')),
+                    'pks': list(selected.values_list('pk', flat=True)),
+                    'form': form
+                    if form is not None and '_confirm' in request.POST
+                    else forms.ChangeRequestBulkRejectForm(),
+                    'return_url': return_url,
+                },
+            )
 
         groups = self._groups(selected)
         # Requests a background job is deciding already are left alone.

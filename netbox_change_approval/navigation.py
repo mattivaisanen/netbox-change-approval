@@ -1,4 +1,5 @@
 from django.utils.translation import gettext_lazy as _
+
 from netbox.plugins import PluginMenu, PluginMenuItem
 
 #: A top-level `menu` (singular) gets its own nav tab, like "Organization" or

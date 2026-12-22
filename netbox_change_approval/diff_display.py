@@ -179,12 +179,22 @@ def _raw_diff_rows(change_request, conflict_fields=(), names=None):
         ]
     if change_request.action == ActionChoices.CREATE:
         return [
-            {'field': field, 'label': _field_label(model, field), 'old': None, 'new': _resolve_display(model, field, value, names)}
+            {
+                'field': field,
+                'label': _field_label(model, field),
+                'old': None,
+                'new': _resolve_display(model, field, value, names),
+            }
             for field, value in sorted(diff.items())
         ]
     # delete: diff is a full snapshot of what's being removed
     return [
-        {'field': field, 'label': _field_label(model, field), 'old': _resolve_display(model, field, value, names), 'new': _('(deleted)')}
+        {
+            'field': field,
+            'label': _field_label(model, field),
+            'old': _resolve_display(model, field, value, names),
+            'new': _('(deleted)'),
+        }
         for field, value in sorted(diff.items())
     ]
 

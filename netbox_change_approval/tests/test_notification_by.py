@@ -5,7 +5,6 @@ from core.choices import ObjectChangeActionChoices
 from core.models import ObjectChange
 from dcim.models import Manufacturer
 from extras.models import Notification
-from users.models import User
 
 from .. import notification_by
 from ..models import ChangeRequest

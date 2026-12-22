@@ -23,8 +23,18 @@ from django.test import TestCase, override_settings
 from core.models import Job, ObjectChange, ObjectType
 from dcim.models import Site
 from extras.models import (
-    Bookmark, CustomField, CustomLink, Dashboard, EventRule, ExportTemplate, JournalEntry, Notification, SavedFilter,
-    Subscription, Tag, Webhook,
+    Bookmark,
+    CustomField,
+    CustomLink,
+    Dashboard,
+    EventRule,
+    ExportTemplate,
+    JournalEntry,
+    Notification,
+    SavedFilter,
+    Subscription,
+    Tag,
+    Webhook,
 )
 from netbox.registry import registry
 from users.models import ObjectPermission, User
@@ -240,6 +250,7 @@ class RemovalLeftoversTest(TestCase):
         from deleting a user, group, site or rack: the database itself has no
         constraint on those links (Django's on_delete is gone with the plugin)."""
         from django.db import connection
+
         from dcim.models import Rack
         from users.models import Group
 

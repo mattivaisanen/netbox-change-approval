@@ -23,6 +23,7 @@ class JsonSafetyTests(TestCase):
         # Must survive an actual JSON round-trip (what the DB layer will do),
         # not just "didn't raise in this function".
         import json
+
         from django.core.serializers.json import DjangoJSONEncoder
         json.dumps(diff, cls=DjangoJSONEncoder)
 

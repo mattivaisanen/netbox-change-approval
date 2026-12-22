@@ -38,8 +38,16 @@ def _rows():
     """Rows in NetBox's own tables that point at this plugin's objects."""
     from core.choices import JobStatusChoices
     from core.models import Job, ObjectChange
-    from extras.models import Bookmark, CachedValue, ImageAttachment, JournalEntry, Notification, Subscription, \
-        TableConfig, TaggedItem
+    from extras.models import (
+        Bookmark,
+        CachedValue,
+        ImageAttachment,
+        JournalEntry,
+        Notification,
+        Subscription,
+        TableConfig,
+        TaggedItem,
+    )
 
     ours = {'object_type__app_label': APP_LABEL}
     return {
@@ -139,6 +147,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, dry_run=False, interactive=True, **options):
         from extras.models import Dashboard
+
         from netbox_change_approval.models import ChangeRequest, StatusChoices
 
         rows = _rows()

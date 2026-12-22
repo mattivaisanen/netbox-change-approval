@@ -142,7 +142,9 @@ class ComponentsOfPendingDeviceTests(TestCase):
         html = self.client.get('/dcim/interfaces/').content.decode()
         self.assertIn('nbca-pending-create', html)
         self.assertIn(f'Part of new sw1 (request #{self.device_request.pk})', html)
-        self.assertContains(self.client.get(self.interface.get_absolute_url()), 'Part of a new object waiting for approval')
+        self.assertContains(
+            self.client.get(self.interface.get_absolute_url()), 'Part of a new object waiting for approval'
+        )
         page = self.client.get(self.device_request.get_absolute_url())
         self.assertContains(page, 'Included with it')
         self.assertContains(page, f'device_id={self.device.pk}')
@@ -177,7 +179,9 @@ class CablesFollowPendingDeviceTests(ComponentsOfPendingDeviceTests):
         from dcim.models import Cable
 
         other = Device.objects.create(name='pp2', site=self.site, device_type=self.device_type, role=self.role)
-        cable = Cable(a_terminations=[self.panel_port], b_terminations=[Interface.objects.get(device=other, name='eth0')])
+        cable = Cable(
+            a_terminations=[self.panel_port], b_terminations=[Interface.objects.get(device=other, name='eth0')]
+        )
         cable.save()
         cable = Cable.objects.get(pk=cable.pk)
         cable.b_terminations = [self.interface]

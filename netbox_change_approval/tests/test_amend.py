@@ -8,7 +8,12 @@ from users.models import Group, ObjectPermission, User
 
 from .. import gating
 from ..models import (
-    ActionChoices, ApprovalRule, ChangeRequest, ChangeRequestApproval, RuleOutcomeChoices, StatusChoices,
+    ActionChoices,
+    ApprovalRule,
+    ChangeRequest,
+    ChangeRequestApproval,
+    RuleOutcomeChoices,
+    StatusChoices,
 )
 from .utils import fake_request
 
