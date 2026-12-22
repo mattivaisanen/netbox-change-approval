@@ -45,17 +45,18 @@ class AwayView(ConditionalLoginRequiredMixin, View):
         if not request.user.is_authenticated:
             return redirect(reverse('login'))
         if not features.on(features.STAND_INS):
-            messages.error(request, _('Stand-ins are turned off.'))
+            messages.error(request, _('Delegates are disabled.'))
             return redirect(reverse('plugins:netbox_change_approval:away'))
         if request.POST.get('clear'):
             ApproverAbsence.objects.filter(user=request.user).delete()
-            messages.success(request, _('You are no longer marked as away.'))
+            messages.success(request, _('Your absence was ended. You decide your requests again.'))
             return redirect(reverse('plugins:netbox_change_approval:away'))
         form = forms.AwayForm(request.POST, user=request.user)
         if not form.is_valid():
             return self._render(request, form, absence.current_for(request.user))
         ApproverAbsence.objects.update_or_create(user=request.user, defaults=form.cleaned_data)
-        messages.success(request, _('Saved. %(who)s decides for you while you are away.') % {
+        messages.success(request, _('Your absence was saved. %(who)s decides requests for you while you are '
+                                    'away.') % {
             'who': form.cleaned_data['stand_in'],
         })
         return redirect(reverse('plugins:netbox_change_approval:away'))

@@ -35,14 +35,14 @@ class BaseRuleForm(NetBoxModelForm):
         queryset=ObjectType.objects.none(),
         required=False,
         label=_('Object type'),
-        help_text=_('Leave blank to match any gated object type.'),
+        help_text=_('Leave blank to apply the rule to all object types that require approval.'),
     )
     constraint = JSONField(
         required=False,
         label=_('Constraint'),
         help_text=_(
-            'Optional filter in the same format as NetBox permission constraints. '
-            'Leave blank to match all objects.'
+            'Optional. A filter in the same format as the constraints of NetBox permissions. Leave blank to '
+            'match all objects.'
         ),
     )
 
@@ -71,7 +71,8 @@ class ApprovalRuleForm(BaseRuleForm):
         queryset=Group.objects.all(),
         required=False,
         label=_('Approver group'),
-        help_text=_('Only for "Needs approval". Leave blank to use the Default rule\'s approver group.'),
+        help_text=_('Used only with "Needs approval". Leave blank to use the approver group of the Default '
+                    'rule.'),
     )
 
     fieldsets = (
@@ -99,11 +100,13 @@ class ApprovalRuleForm(BaseRuleForm):
             for name in self.DEFAULT_RULE_FIXED:
                 self.fields.pop(name, None)
             self.fields['approver_group'].help_text = _(
-                'Approves every change no other rule matches, and changes of "Needs approval" rules '
-                'that leave their approver group blank. Without one, only superusers can decide them.'
+                'This group approves all changes that match no other rule. It also approves changes from '
+                '"Needs approval" rules without an approver group. If no group is selected, only superusers '
+                'can decide these changes.'
             )
             self.fields['expire_after_days'].help_text = _(
-                'Also used by "Needs approval" rules that leave it blank. Blank or 0 means never.'
+                'Also used by "Needs approval" rules that leave this field blank. Leave blank or enter 0 for '
+                'no expiry.'
             )
             self.fieldsets = (
                 FieldSet('description', name=_('Rule')),
@@ -128,8 +131,8 @@ class ApprovalRuleForm(BaseRuleForm):
             if members < needed:
                 raise forms.ValidationError({
                     'required_approvals': _(
-                        'The approver group has only %(members)d active member(s), so %(needed)d '
-                        'approvals could never be reached.'
+                        'The approver group does not have enough active members. Approvals needed: '
+                        '%(needed)d. Active members: %(members)d.'
                     ) % {'members': members, 'needed': needed},
                 })
 
@@ -169,7 +172,8 @@ class ChangeRequestApproveForm(ConfirmationForm):
         input_formats=['%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M'],
         widget=forms.DateTimeInput(attrs={'type': 'datetime-local', 'class': 'form-control'}, format='%Y-%m-%dT%H:%M'),
         help_text=_(
-            'Optional: apply it then (e.g. a maintenance window) instead of now. The object stays locked until then.'
+            'Optional. The change is applied at this time, for example during a maintenance window. Until '
+            'then, the object cannot be changed.'
         ),
     )
 
@@ -185,17 +189,18 @@ class ChangeRequestRejectForm(ConfirmationForm):
     comment = forms.CharField(
         label=_('Reason'),
         widget=forms.Textarea(attrs={'rows': 3}),
-        help_text=_('Required. Shown to the submitter; also applied to every other request in this batch, if any.'),
+        help_text=_('Required. The submitter sees this text. If the request is part of a batch, the reason '
+                    'applies to the whole batch.'),
     )
 
 
 class ChangeRequestSendBackForm(ConfirmationForm):
     comment = forms.CharField(
-        label=_('What needs to change'),
+        label=_('Requested changes'),
         widget=forms.Textarea(attrs={'rows': 3}),
         help_text=_(
-            'Required. Shown to the submitter, who can revise and resubmit the same request. '
-            'Also applied to every other request in this batch, if any.'
+            'Required. The submitter sees this text and can then revise and resubmit the request. If the '
+            'request is part of a batch, the text applies to the whole batch.'
         ),
     )
 
@@ -204,7 +209,7 @@ class ChangeRequestBulkRejectForm(forms.Form):
     comment = forms.CharField(
         label=_('Reason'),
         widget=forms.Textarea(attrs={'rows': 3}),
-        help_text=_('Required. Shown to every submitter of the selected requests.'),
+        help_text=_('Required. The submitters of all selected requests see this text.'),
     )
 
 
@@ -212,7 +217,8 @@ class ChangeRequestCommentForm(forms.Form):
     text = forms.CharField(
         label=_('Comment'),
         max_length=2000,
-        widget=forms.Textarea(attrs={'rows': 2, 'class': 'form-control', 'placeholder': _('Ask or answer something…')}),
+        widget=forms.Textarea(attrs={'rows': 2, 'class': 'form-control', 'placeholder': _('Write a question or '
+                                                                                          'a comment…')}),
     )
 
 
@@ -220,14 +226,14 @@ class AwayForm(forms.Form):
     """The Away page: who decides for you while you're away (absence.py)."""
     stand_in = DynamicModelChoiceField(
         queryset=User.objects.filter(is_active=True),
-        label=_('Stand-in'),
-        help_text=_('Decides requests routed to your approver groups while you are away.'),
+        label=_('Delegate'),
+        help_text=_('This person decides the requests of your approver groups while you are away.'),
     )
     starts = forms.DateField(label=_('From'), widget=DatePicker())
     ends = forms.DateField(
         label=_('Until'), required=False,
         widget=DatePicker(),
-        help_text=_('Last day away. Leave empty to stay away until you clear it.'),
+        help_text=_('The last day you are away. Leave blank if you do not know it yet.'),
     )
     note = forms.CharField(
         label=_('Note'), required=False, max_length=200, widget=forms.TextInput(attrs={'class': 'form-control'})
@@ -241,16 +247,17 @@ class AwayForm(forms.Form):
         data = super().clean()
         stand_in = data.get('stand_in')
         if stand_in is not None and self.user is not None and stand_in.pk == self.user.pk:
-            raise forms.ValidationError({'stand_in': _('Pick someone else.')})
+            raise forms.ValidationError({'stand_in': _('Select another person.')})
         if data.get('starts') and data.get('ends') and data['ends'] < data['starts']:
-            raise forms.ValidationError({'ends': _('Must be on or after the start date.')})
+            raise forms.ValidationError({'ends': _('The date must be the same as or after the start date.')})
         return data
 
 
 class ChangeSetForm(forms.Form):
     name = forms.CharField(
         label=_('Name'), max_length=100,
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('e.g. Install sw1 in rack A3')}),
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': _('For example, Install sw1 in '
+                                                                                'rack A3')}),
     )
     ticket = forms.CharField(
         label=_('Ticket'), max_length=100, required=False,

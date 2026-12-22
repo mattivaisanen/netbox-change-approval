@@ -2,15 +2,15 @@
 {% load form_helpers %}
 {% load i18n %}
 
-{% block title %}{% trans "Away / Stand-in" %}{% endblock %}
+{% block title %}{% trans "Out of Office" %}{% endblock %}
 
 {% block subtitle %}
-  <div class="text-secondary">{% trans "While you are away, your stand-in decides requests routed to your approver groups and gets your notifications." %}</div>
+  <div class="text-secondary">{% trans "While you are away, your delegate decides the requests of your approver groups and receives your notifications." %}</div>
 {% endblock %}
 
 {% block content %}
 {% if turned_off %}
-<div class="alert alert-info" role="alert">{% trans "Stand-ins are turned off in Change Approval settings. Requests go to the members of each approver group." %}</div>
+<div class="alert alert-info" role="alert">{% trans "Delegates are disabled in the Change Approval settings. Only the members of each approver group decide requests." %}</div>
 {% else %}
 <div class="row">
   <div class="col-12 col-lg-6">
@@ -19,13 +19,13 @@
       {% if current.is_active %}
         {% blocktrans with who=current.stand_in %}You are away. {{ who }} decides for you{% endblocktrans %}{% if current.ends %} {% blocktrans with day=current.ends %}until {{ day }}{% endblocktrans %}{% endif %}.
       {% else %}
-        {% blocktrans with who=current.stand_in day=current.starts %}Planned: away from {{ day }}, {{ who }} standing in.{% endblocktrans %}
+        {% blocktrans with who=current.stand_in day=current.starts %}You will be away from {{ day }}. Your delegate is {{ who }}.{% endblocktrans %}
       {% endif %}
     </div>
     {% endif %}
     <form method="post" class="card">
       {% csrf_token %}
-      <h2 class="card-header">{% trans "Away" %}</h2>
+      <h2 class="card-header">{% trans "Your Absence" %}</h2>
       <div class="card-body">
         {% render_field form.stand_in %}
         {% render_field form.starts %}
@@ -34,7 +34,7 @@
       </div>
       <div class="card-footer d-flex justify-content-end gap-2">
         {% if current %}
-        <button type="submit" name="clear" value="1" class="btn btn-outline-danger">{% trans "I'm back" %}</button>
+        <button type="submit" name="clear" value="1" class="btn btn-outline-danger">{% trans "I Am Back" %}</button>
         {% endif %}
         <button type="submit" class="btn btn-primary">{% trans "Save" %}</button>
       </div>
@@ -42,15 +42,15 @@
   </div>
   <div class="col-12 col-lg-6">
     <div class="card">
-      <h2 class="card-header">{% trans "You Stand In For" %}</h2>
+      <h2 class="card-header">{% trans "You Are the Delegate For" %}</h2>
       {% if covering %}
       <table class="table table-hover">
         {% for item in covering %}
-        <tr><td>{{ item.user }}</td><td class="text-muted">{% if item.ends %}{% blocktrans with day=item.ends %}until {{ day }}{% endblocktrans %}{% else %}{% trans "until cleared" %}{% endif %}</td><td>{{ item.note }}</td></tr>
+        <tr><td>{{ item.user }}</td><td class="text-muted">{% if item.ends %}{% blocktrans with day=item.ends %}until {{ day }}{% endblocktrans %}{% else %}{% trans "no end date" %}{% endif %}</td><td>{{ item.note }}</td></tr>
         {% endfor %}
       </table>
       {% else %}
-      <div class="card-body text-muted">{% trans "Nobody right now." %}</div>
+      <div class="card-body text-muted">{% trans "No users at the moment." %}</div>
       {% endif %}
     </div>
   </div>

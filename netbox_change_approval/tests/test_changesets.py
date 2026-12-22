@@ -100,7 +100,7 @@ class ChangeSetTests(TestCase):
         change_set = self._start()
         self._edit_all()
         page = self.client.get(reverse('dcim:manufacturer_list'))
-        self.assertContains(page, 'Working in change set')
+        self.assertContains(page, 'Active change set')
         detail = self.client.get(change_set.get_absolute_url())
         self.assertContains(detail, 'Submit for Approval')
         self.assertContains(detail, 'V1')

@@ -66,7 +66,7 @@ class APISingleObjectTests(APIMixin, TestCase):
         response = self._send('patch', self._detail_url(self.obj), {'description': 'newer'})
 
         self.assertEqual(response.status_code, 409)
-        self.assertIn('pending change', response.json()['detail'])
+        self.assertIn('waiting for approval', response.json()['detail'])
 
     def test_create_is_recorded_as_pending(self):
         response = self._send('post', self._list_url(), {'name': 'New', 'slug': 'new'})

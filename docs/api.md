@@ -37,7 +37,7 @@ Change requests:
 
 | Filter | Example |
 | --- | --- |
-| `status` (repeatable) | `status=pending&status=returned` (pending, applied, rejected, returned (sent back), retracted, expired) |
+| `status` (repeatable) | `status=pending&status=returned` (pending, applied, rejected, returned (sent back), retracted (withdrawn), expired) |
 | `action` | `action=delete` (create, update, delete) |
 | `submitted_by_name` (username), also `__ic`, `__isw`, ... | `submitted_by_name=alice` |
 | `submitted_by`, `decided_by` (user id) | `submitted_by=4` |

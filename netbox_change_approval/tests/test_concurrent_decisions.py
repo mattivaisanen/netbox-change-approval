@@ -81,7 +81,7 @@ class ConcurrentDecisionTests(TestCase):
         approvals.approve([ChangeRequest.objects.get(pk=change_request.pk)], self.anna)
         response = self.client.post(change_request.get_absolute_url() + 'reject/', {'comment': 'no'}, follow=True)
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, f'Request #{change_request.pk} is already applied; nothing changed.')
+        self.assertContains(response, f'Request #{change_request.pk} is already applied. No changes were made.')
         change_request.refresh_from_db()
         self.assertEqual(change_request.status, StatusChoices.APPLIED)
 

@@ -77,7 +77,8 @@ def connect():
     try:
         from netbox_branching.models import Branch
     except Exception:
-        logger.exception('netbox-branching is enabled but could not be loaded; branch merges may be gated')
+        logger.exception('netbox-branching is enabled but could not be loaded. Branch merges may require '
+                         'approval')
         return
     try:
         from netbox_branching.utilities import register_branching_resolver

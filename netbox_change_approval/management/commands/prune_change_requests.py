@@ -27,7 +27,10 @@ def prunable(days, now=None):
 
 
 class Command(BaseCommand):
-    help = 'Delete finished change requests older than --older-than days (pending and sent-back ones are kept).'
+    help = (
+        'Delete finished change requests that are older than --older-than days. Pending requests and '
+        'requests that were sent back are kept.'
+    )
 
     def add_arguments(self, parser):
         parser.add_argument('--older-than', type=int, required=True, metavar='DAYS',
@@ -41,12 +44,12 @@ class Command(BaseCommand):
             raise CommandError('--older-than must be at least 1 day.')
         queryset = prunable(older_than)
         count = queryset.count()
-        self.stdout.write(f'{count} change request(s) ended more than {older_than} days ago.')
+        self.stdout.write(f'Change requests that ended more than {older_than} days ago: {count}.')
         if not count or dry_run:
             return
         if interactive and input('Delete them? [y/N] ').strip().lower() not in ('y', 'yes'):
-            self.stdout.write('Nothing deleted.')
+            self.stdout.write('Nothing was deleted.')
             return
         with transaction.atomic():
             ChangeRequest.objects.filter(pk__in=list(queryset.values_list('pk', flat=True))).delete()
-        self.stdout.write(self.style.SUCCESS(f'Deleted {count} change request(s).'))
+        self.stdout.write(self.style.SUCCESS(f'Deleted change requests: {count}.'))

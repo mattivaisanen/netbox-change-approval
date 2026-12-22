@@ -66,13 +66,13 @@ def _log_batch(job, collector):
     queued = list(ChangeRequest.objects.filter(pk__in=[cr.pk for cr in collector.queued]).order_by('pk'))
     if queued:
         logger.info(
-            f'{len(queued)} change(s) submitted for approval instead of being saved '
-            f'(requests {", ".join(f"#{cr.pk}" for cr in queued)}).'
+            f"Changes submitted for approval and not saved yet: {len(queued)} (requests "
+            f"{', '.join((f'#{cr.pk}' for cr in queued))})."
         )
     if collector.locked:
         logger.warning(
-            f'{len(collector.locked)} object(s) skipped: they already have a pending change '
-            f'(requests {", ".join(f"#{cr.pk}" for cr in collector.locked)}).'
+            "Objects skipped because they already have a change waiting for approval: "
+            f"{len(collector.locked)} (requests {', '.join((f'#{cr.pk}' for cr in collector.locked))})."
         )
 
 
@@ -190,22 +190,22 @@ class ChangeApprovalMiddleware:
             ids = ', '.join(f'#{cr.pk}' for cr in queued)
             messages.success(
                 request,
-                _('%(count)d change(s) submitted for approval (requests %(ids)s). Approval sent to: %(approvers)s.') % {
+                _('Changes submitted for approval: %(count)d (requests %(ids)s). Approvers: %(approvers)s.') % {
                     'count': len(queued), 'ids': ids, 'approvers': approvers,
                 },
             )
             if collector.applied:
                 messages.info(
                     request,
-                    _('%(count)d other object(s) needed no approval and were saved.') % {'count': collector.applied},
+                    _('Other objects saved without approval: %(count)d.') % {'count': collector.applied},
                 )
         if collector.locked:
             ids = ', '.join(f'#{cr.pk}' for cr in collector.locked)
             messages.warning(
                 request,
                 _(
-                    '%(count)d object(s) skipped: they already have a pending change (requests %(ids)s). '
-                    'Resolve those first.'
+                    'Objects skipped because they already have a change waiting for approval: %(count)d '
+                    '(requests %(ids)s). Those requests must be decided first.'
                 ) % {'count': len(collector.locked), 'ids': ids},
             )
 
@@ -296,15 +296,15 @@ class ChangeApprovalMiddleware:
             messages.error(
                 request,
                 _(
-                    'This object has a pending change (request #%(pk)s) awaiting approval. '
-                    'Resolve it before deleting it.'
+                    'This object has a change waiting for approval (request #%(pk)s). That request must be '
+                    'decided or withdrawn before you can delete the object.'
                 ) % {'pk': change_request.pk},
             )
         elif getattr(change_request, '_nbca_amended', False):
             # The submitter updated their own pending request (amend.py).
             messages.success(
                 request,
-                _('Request #%(pk)s updated (revision %(rev)s) and sent to the approvers again.') % {
+                _('Request #%(pk)s was updated (revision %(rev)s) and sent to the approvers again.') % {
                     'pk': change_request.pk, 'rev': change_request.revision,
                 },
             )
@@ -314,7 +314,7 @@ class ChangeApprovalMiddleware:
             # a genuinely new pending request.
             messages.success(
                 request,
-                _('Change submitted for approval. Approval sent to: %(approvers)s.') % {
+                _('The change was submitted for approval. Approvers: %(approvers)s.') % {
                     'approvers': change_request.approver_names,
                 },
             )
@@ -343,12 +343,13 @@ class ChangeApprovalMiddleware:
         """
         if locked:
             detail = _(
-                'This object has a pending change (request #%(pk)s) awaiting approval. '
-                'Resolve it before making another change.'
+                'This object already has a change waiting for approval (request #%(pk)s). That request must '
+                'be decided or withdrawn before you can make another change.'
             )
         else:
             detail = _(
-                'Change submitted for approval as request #%(pk)s. Nothing is changed until it is approved.'
+                'The change was submitted for approval as request #%(pk)s. The object does not change until '
+                'the request is approved.'
             )
         body = {
             'detail': detail % {'pk': change_request.pk},

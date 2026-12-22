@@ -86,7 +86,7 @@ def _display(setting, value):
         return str(dict(setting.choices).get(value, value))
     if setting.kind == KIND_TEMPLATE:
         from .message_template import DEFAULT
-        return _('the default text') if value == DEFAULT else _('its own text')
+        return _('the default text') if value == DEFAULT else _('a custom text')
     return value or _('None')
 
 
@@ -97,7 +97,7 @@ class PluginSettingsView(ConditionalLoginRequiredMixin, View):
         if not request.user.is_authenticated:
             return redirect(f"{reverse('login')}?next={request.path}")
         if not request.user.is_superuser:
-            raise PermissionDenied(_('Only superusers can change Change Approval settings.'))
+            raise PermissionDenied(_('Only superusers can change the Change Approval settings.'))
         return super().dispatch(request, *args, **kwargs)
 
     def _render(self, request, form):
@@ -133,7 +133,7 @@ class PluginSettingsView(ConditionalLoginRequiredMixin, View):
         reset_key = request.POST.get('reset')
         if reset_key:
             if reset_key in plugin_settings.BY_KEY and plugin_settings.reset(reset_key):
-                messages.success(request, _('%(setting)s now follows configuration.py.') % {
+                messages.success(request, _('%(setting)s now uses the value from configuration.py.') % {
                     'setting': plugin_settings.BY_KEY[reset_key].label,
                 })
             return redirect(url)
@@ -149,7 +149,8 @@ class PluginSettingsView(ConditionalLoginRequiredMixin, View):
             if setting.normalize(before[key]) != setting.normalize(value):
                 changed.append(str(setting.label))
         if changed:
-            messages.success(request, _('Saved: %(settings)s. In effect now.') % {'settings': ', '.join(changed)})
+            messages.success(request, _('These settings were saved and are now in use: '
+                                        '%(settings)s.') % {'settings': ', '.join(changed)})
         else:
             messages.info(request, _('Nothing changed.'))
         return redirect(url)

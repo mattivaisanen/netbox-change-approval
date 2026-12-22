@@ -11,8 +11,8 @@ class NetBoxChangeApprovalConfig(PluginConfig):
     name = 'netbox_change_approval'
     verbose_name = 'Change Approval'
     description = (
-        'Require approval-group sign-off on changes to NetBox objects before they take '
-        'effect, with auto-approval rules and a bypass permission for trusted users.'
+        'Require approval for changes to NetBox objects before they take effect. Includes automatic approval '
+        'rules and a bypass permission for trusted users.'
     )
     version = '0.7.0'
     author = 'Matti'

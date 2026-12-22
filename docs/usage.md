@@ -81,12 +81,12 @@ covering the whole action: approving or rejecting applies to everything in that
 one bulk action together, not object-by-object.
 
 Changed your mind before anyone's decided? Open your request (from the
-**Approval Inbox**, or the banner on the object itself) and click **Retract**, then
-pick **Retract and Edit** (opens the form with what you submitted; saving it
-resubmits the same request) or **Retract and Discard** (drops it). No comment
+**Approval Inbox**, or the banner on the object itself) and click **Withdraw**, then
+pick **Withdraw and Edit** (opens the form with what you submitted; saving it
+resubmits the same request) or **Withdraw and Discard** (drops it). No comment
 needed. For a create, the object is removed either way, the same as a
 rejection; for an update or delete, nothing was written yet. Only you (the
-submitter) can retract your own request, and only while it's still pending.
+submitter) can withdraw your own request, and only while it's still pending.
 
 **A new device's interfaces belong to its request.** While a new device or
 VM waits for approval, its interfaces, ports, bays, modules, inventory items,
@@ -114,7 +114,7 @@ approvals so far start over. The approval rules are matched again: a new
 object whose new values fall under another rule goes to that rule's approvers.
 If your edit puts everything back the way it is
 now, the request is withdrawn. Only you can do this; for everyone else the
-object stays locked. Pending deletes can't be updated: retract them instead.
+object stays locked. Pending deletes can't be updated: withdraw them instead.
 Only a save from that edit page updates the request; other ways of saving the
 object (bulk edit, import, the REST API, another object's form that also saves
 it) still treat it as locked.
@@ -251,7 +251,7 @@ only those objects' requests. Once an object no longer exists, only people who
 may view every object of its type see its requests. Passwords and shared keys
 show as stars. **Approvals** only shows requests routed to a group
 you're in. Only the approver group (or a superuser) can approve or reject,
-and only the submitter can retract. Nobody can approve, reject or send back
+and only the submitter can withdraw. Nobody can approve, reject or send back
 their own request, superusers included: someone else has to sign it off.
 
 ## Several approvers
@@ -266,14 +266,14 @@ Resubmitting after a send-back starts the count over.
 
 ## Backup approvers
 
-Going on holiday? Open **Change Approval → Away / Stand-in**, pick a
-stand-in, and enter the first and last day you're away (leave the last day
-empty to stay away until you press **I'm back**). While you're away, your
-stand-in can decide requests routed to your approver groups as if they were
+Going on holiday? Open **Change Approval → Out of Office**, pick a
+delegate, and enter the first and last day you're away (leave the last day
+empty to stay away until you press **I Am Back**). While you're away, your
+delegate can decide requests routed to your approver groups as if they were
 a member: the requests appear in their Approvals list, inbox and dashboard
 widget, and they get the "needs approval" notifications instead of you. The
 same page shows whom you're standing in for. Nobody can decide their own
-request, stand-in or not.
+request, delegate or not.
 
 ## Field work
 
@@ -432,7 +432,7 @@ request #12, waiting for approval".
 ## Getting notified of pending changes
 
 Only the people a request concerns hear about it: its submitter and its
-approver group (a stand-in instead of an away approver). NetBox's own
+approver group (a delegate instead of an away approver). NetBox's own
 notifications (the bell in the top bar) work out of the box:
 
 | Event | Who | Example |
@@ -444,7 +444,7 @@ notifications (the bell in the top bar) work out of the box:
 | Sent back for revision | submitter | `… · sent back by bob: use U20` |
 | Expired | submitter | `… · nobody decided it in time` |
 | New comment | submitter and approver group, except the author | `… · bob: why this VLAN?` |
-| Retracted (webhooks only, no bell) | approver group | `… · retracted by alice` |
+| Withdrawn (webhooks only, no bell) | approver group | `… · withdrawn by alice` |
 
 Each notification in the bell also says who did it ("By: bob"), and the
 Notifications page has a "By" column. This covers NetBox's own notifications
@@ -496,7 +496,7 @@ that fixed group rather than to each request's own people.
 - **Request history grows until pruned.** Every change request stays in
   the database until you delete old ones:
   `python manage.py prune_change_requests --older-than 365` deletes
-  requests that ended (applied, rejected, retracted or expired) more than
+  requests that ended (applied, rejected, withdrawn or expired) more than
   that many days ago, with their approvals, comments and field work.
   Pending and sent-back requests, and applied ones with field work still
   open, are kept; the changes themselves stay in NetBox's changelog.

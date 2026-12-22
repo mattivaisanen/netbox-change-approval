@@ -240,6 +240,7 @@ def patch_bulk_views():
     ):
         original = getattr(view, name, None)
         if original is None:
-            logger.error('NetBox has no %s.%s any more: bulk changes are not fully covered', view.__name__, name)
+            logger.error('NetBox no longer has %s.%s, so some bulk changes may not require '
+                         'approval', view.__name__, name)
         elif not getattr(original, '_nbca_wrapped', False):
             setattr(view, name, wrap(original))

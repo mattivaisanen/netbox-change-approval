@@ -79,10 +79,10 @@ def register_event_types():
         (SENT_BACK, _('Change request sent back to you'), EVENT_TYPE_KIND_WARNING),
         (EXPIRED, _('Change request expired'), EVENT_TYPE_KIND_DANGER),
         (COMMENTED, _('New comment on change request'), EVENT_TYPE_KIND_INFO),
-        (PARTLY_APPROVED, _('Change request approved, needs more approvers'), EVENT_TYPE_KIND_INFO),
-        (SCHEDULED, _('Change request approved, scheduled'), EVENT_TYPE_KIND_SUCCESS),
+        (PARTLY_APPROVED, _('Change request approved, more approvals needed'), EVENT_TYPE_KIND_INFO),
+        (SCHEDULED, _('Change request approved and scheduled'), EVENT_TYPE_KIND_SUCCESS),
         (SCHEDULE_FAILED, _('Scheduled change could not be applied'), EVENT_TYPE_KIND_DANGER),
-        (RETRACTED, _('Change request retracted'), EVENT_TYPE_KIND_INFO),
+        (RETRACTED, _('Change request withdrawn'), EVENT_TYPE_KIND_INFO),
     ):
         if name not in registry['event_types']:
             TranslatedEventType(name, text, kind=kind).register()
@@ -405,7 +405,7 @@ def _after_commit(pk, old_status):
             if recipients:
                 who = change_request.decided_by or _('the submitter')
                 fire_event(change_request, RETRACTED, recipients,
-                           detail=str(_('retracted by {who}').format(who=who)), actor=change_request.decided_by)
+                           detail=str(_('withdrawn by {who}').format(who=who)), actor=change_request.decided_by)
         return
 
     if status == StatusChoices.PENDING:
@@ -437,7 +437,7 @@ def _after_commit(pk, old_status):
                detail=_said(_('sent back by {who}').format(who=decider or _('an approver')), comment),
                actor=decider, comment=comment)
     elif status == StatusChoices.EXPIRED:
-        notify([submitter], change_request, EXPIRED, detail=str(_('nobody decided it in time')))
+        notify([submitter], change_request, EXPIRED, detail=str(_('not decided in time')))
 
 
 def change_request_saved(sender, instance, created, **kwargs):
@@ -520,7 +520,7 @@ def scheduled(change_request, user, when):
     if change_request.submitted_by_id is None or change_request.submitted_by_id == getattr(user, 'pk', None):
         return
     pk = change_request.pk
-    detail = str(_('approved by {who}, applies {when}').format(
+    detail = str(_('approved by {who}, scheduled for {when}').format(
         who=user, when=date_format(tz.localtime(when), 'SHORT_DATETIME_FORMAT'),
     ))
 

@@ -42,7 +42,7 @@ class RackPreviewTests(TestCase):
     def test_move_to_other_rack_shows_both(self):
         previews = placement.rack_previews(self._update(rack=self.rack2, position=20))
         self.assertEqual([(rack, caption) for rack, _face, caption in previews],
-                         [(self.rack1, 'Now'), (self.rack2, 'Requested')])
+                         [(self.rack1, 'Current position'), (self.rack2, 'Requested position')])
 
     def test_move_within_rack_shows_one(self):
         previews = placement.rack_previews(self._update(position=20))

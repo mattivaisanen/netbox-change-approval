@@ -134,16 +134,16 @@ def finish_pending_create(sender, instance, created, **kwargs):
     if change_request.status == StatusChoices.APPLIED:
         if request is not None:
             say_instead_of_netbox(request, _(
-                '%(object)s created and approved automatically by rule %(rule)s (request #%(pk)s).'
+                '%(object)s was created. It was approved automatically by the rule %(rule)s (request #%(pk)s).'
             ) % {'object': instance, 'rule': change_request.approving_rule, 'pk': change_request.pk})
         return
 
     if request is not None:
-        usernames = change_request.approver_usernames or [_('(none configured)')]
+        usernames = change_request.approver_usernames or [_('(not set)')]
         say_instead_of_netbox(request, format_html(
             '{} {}<br>{}<br>{}',
             format_html('<a href="{}">{}</a>', instance.get_absolute_url(), instance),
-            _('awaiting approval'), _('Approvers:'),
+            _('waiting for approval'), _('Approvers:'),
             format_html_join(mark_safe('<br>'), '{}', ((name,) for name in usernames)),
         ))
 
@@ -180,7 +180,8 @@ def protect_open_requests_group(sender, instance, **kwargs):
     )[:50])
     if waiting:
         raise models.ProtectedError(
-            _('Group {group} approves open change requests. Decide them first.').format(group=instance),
+            _('The group {group} is the approver group of open change requests. Decide those requests '
+              'first.').format(group=instance),
             waiting,
         )
 

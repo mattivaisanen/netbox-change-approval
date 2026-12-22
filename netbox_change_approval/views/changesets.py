@@ -35,12 +35,13 @@ class ChangeSetListView(ConditionalLoginRequiredMixin, View):
             return redirect(reverse('login'))
         form = forms.ChangeSetForm(request.POST)
         if not form.is_valid():
-            messages.error(request, _('Give the change set a name.'))
+            messages.error(request, _('Enter a name for the change set.'))
             return redirect(reverse('plugins:netbox_change_approval:changeset_list'))
         change_set = ChangeSet.objects.create(created_by=request.user, **form.cleaned_data)
         activate(request, change_set)
         messages.success(request, _(
-            'Change set "%(name)s" started. Changes you make now go into it; submit it when done.'
+            'The change set "%(name)s" is now active. Your changes are added to it. Submit it when you are '
+            'done.'
         ) % {'name': change_set.name})
         return redirect(_safe_return_url(request.POST.get('return_url'), change_set.get_absolute_url()))
 
@@ -61,7 +62,7 @@ class ChangeSetView(ConditionalLoginRequiredMixin, View):
         members = list(change_set.requests().select_related('content_type', 'submitted_by').order_by('pk'))
         visible = [cr for cr in members if permissions.can_view_change_request(request.user, cr)]
         if change_set.created_by_id != request.user.pk and not visible:
-            messages.warning(request, _("You don't have access to this change set."))
+            messages.warning(request, _('You do not have permission to view this change set.'))
             return redirect(reverse('plugins:netbox_change_approval:changerequest_inbox'))
         for cr in visible:
             cr.quick_rows = _diff_rows(cr)
@@ -80,7 +81,7 @@ class ChangeSetView(ConditionalLoginRequiredMixin, View):
 
         change_set = self._get(request, pk)
         if change_set.created_by_id != request.user.pk:
-            messages.error(request, _('Only its author can change a change set.'))
+            messages.error(request, _('Only the owner can change a change set.'))
             return redirect(change_set.get_absolute_url())
         action = request.POST.get('action')
         if change_set.status != change_set.DRAFT and action != 'leave':
@@ -88,26 +89,27 @@ class ChangeSetView(ConditionalLoginRequiredMixin, View):
             return redirect(change_set.get_absolute_url())
         if action == 'continue':
             changesets.activate(request, change_set)
-            messages.success(request, _('Changes you make now go into "%(name)s".') % {'name': change_set})
+            messages.success(request, _('Your changes are now added to "%(name)s".') % {'name': change_set})
         elif action == 'leave':
             changesets.leave(request)
-            messages.info(request, _('Left "%(name)s". Your changes stay in it until you submit or discard it.') % {
+            messages.info(request, _('"%(name)s" is no longer active. Your changes stay in it until you '
+                                     'submit or discard it.') % {
                 'name': change_set,
             })
         elif action == 'submit':
             if not change_set.requests().filter(status=StatusChoices.PENDING).exists():
-                messages.warning(request, _('There is nothing in this change set to submit yet.'))
+                messages.warning(request, _('This change set has no changes to submit.'))
                 return redirect(change_set.get_absolute_url())
             count = changesets.submit(change_set)
             changesets.leave(request)
-            messages.success(request, _('Submitted "%(name)s" (%(count)d changes) for approval.') % {
+            messages.success(request, _('"%(name)s" was submitted for approval. Changes: %(count)d.') % {
                 'name': change_set, 'count': count,
             })
         elif action == 'discard':
             count = changesets.discard(change_set, request.user)
             changesets.leave(request)
             messages.success(
-                request, _('Discarded the change set and withdrew %(count)d change(s).') % {'count': count}
+                request, _('The change set was discarded. Withdrawn changes: %(count)d.') % {'count': count}
             )
             return redirect(reverse('plugins:netbox_change_approval:changeset_list'))
         return redirect(change_set.get_absolute_url())

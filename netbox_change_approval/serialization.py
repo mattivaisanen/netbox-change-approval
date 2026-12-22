@@ -330,7 +330,7 @@ def _field_for_key(model, field_map, key):
         return field_map[key]
     except KeyError:
         raise FieldDoesNotExist(
-            f"'{key}' is no longer a field on {model._meta.label} — cannot apply this change."
+            f"{model._meta.label} no longer has the field '{key}', so this change cannot be applied."
         )
 
 

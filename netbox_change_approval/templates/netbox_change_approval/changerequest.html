@@ -43,7 +43,7 @@
   {% endif %}
   {% if can_retract and not decision_job_active %}
     <a data-nbca-modal href="{% url 'plugins:netbox_change_approval:changerequest_retract' pk=object.pk %}" class="btn btn-outline-secondary">
-      <i class="mdi mdi-undo"></i> {% trans "Retract" %}
+      <i class="mdi mdi-undo"></i> {% trans "Withdraw" %}
     </a>
   {% endif %}
   {% if can_revise %}
@@ -63,17 +63,17 @@
 <div class="alert alert-warning" role="alert">
   <i class="mdi mdi-undo-variant"></i>
   {% if object.decided_by_id and object.decided_by_id == object.submitted_by_id %}
-    {% trans "Retracted by its submitter to edit. Not resubmitted yet." %}
+    {% trans "The submitter withdrew this request to edit it. It has not been resubmitted yet." %}
   {% else %}
-    {% blocktrans with who=object.decided_by_label|default:_("An approver") %}{{ who }} sent this back for revision:{% endblocktrans %}
+    {% blocktrans with who=object.decided_by_label|default:_("An approver") %}{{ who }} sent this request back for revision:{% endblocktrans %}
     <strong>{{ object.decision_comment }}</strong>
   {% endif %}
   {% if can_revise %}
     <div class="mt-1 small">
       {% if revise_url %}
-        {% trans "Revise and resubmit opens the form with what you submitted. Saving it resubmits this same request." %}
+        {% trans "Click Revise and Resubmit to open the form with the values that you submitted. When you save the form, this request is submitted again." %}
       {% else %}
-        {% trans "The object this request changes no longer exists, so it can only be discarded." %}
+        {% trans "The object of this request no longer exists. You can only discard the request." %}
       {% endif %}
     </div>
   {% endif %}
@@ -98,12 +98,12 @@
 {% if object_missing %}
 <div class="alert alert-danger" role="alert">
   <i class="mdi mdi-alert"></i>
-  {% trans "The object this request changes no longer exists, so it can't be approved. Reject it to close it." %}
+  {% trans "The object of this request no longer exists, so the request cannot be approved. Reject the request to close it." %}
 </div>
 {% elif conflict_labels %}
 <div class="alert alert-danger" role="alert">
   <i class="mdi mdi-alert"></i>
-  {% trans "This object was changed after the request was submitted. Approving would overwrite those newer edits, so it can't be approved. Reject it and have the submitter resubmit against the current values." %}
+  {% trans "This object was changed after the request was submitted. Approving the request would overwrite the newer values, so it cannot be approved. Reject the request and ask the submitter to submit the change again." %}
   <br><strong>{% trans "Changed since submission" %}:</strong> {{ conflict_labels|join:", " }}
 </div>
 {% endif %}
@@ -126,7 +126,7 @@
       <table class="table table-hover attr-table mb-0">
         <thead>
           {% if object.action == 'update' %}
-            <tr><th>{% trans "Field" %}</th><th>{% trans "Now" %}</th><th></th><th>{% trans "Requested" %}</th></tr>
+            <tr><th>{% trans "Field" %}</th><th>{% trans "Current" %}</th><th></th><th>{% trans "Requested position" %}</th></tr>
           {% else %}
             <tr><th>{% trans "Field" %}</th><th>{% if object.action == 'create' %}{% trans "Value" %}{% else %}{% trans "Current value" %}{% endif %}</th></tr>
           {% endif %}
@@ -147,13 +147,13 @@
         {% endfor %}
       </table>
       {% else %}
-      <div class="card-body text-muted">{% trans "No field-level changes recorded." %}</div>
+      <div class="card-body text-muted">{% trans "No changes to individual fields were recorded." %}</div>
       {% endif %}
       {% include 'netbox_change_approval/inc/revised_note.html' with rows=diff_rows revision=object.revision class="card-body py-2 border-top" %}
     </div>
     {% if policy_rules %}
     <div class="card">
-      <h2 class="card-header">{% trans "Policy Rules" %}</h2>
+      <h2 class="card-header">{% trans "Approval Rules" %}</h2>
       <table class="table table-hover attr-table mb-0">
         <thead>
           <tr><th>{% trans "Rule" %}</th><th>{% trans "Status" %}</th><th>{% trans "Eligible reviewers" %}</th></tr>
@@ -196,7 +196,7 @@
         <thead><tr><th>{% trans "Reviewer" %}</th><th>{% trans "Status" %}</th><th>{% trans "Time" %}</th></tr></thead>
         {% for review in reviews %}
         <tr{% if review.old_revision %} class="text-muted"{% endif %}>
-          <td>{% if review.user %}{{ review.user }}{% elif review.rule %}<a href="{{ review.rule.get_absolute_url }}">{{ review.rule_name }}</a>{% else %}{{ review.rule_name|default:_("Rule") }}{% endif %}{% if review.old_revision %} <span class="small">({% trans "earlier revision" %})</span>{% endif %}
+          <td>{% if review.user %}{{ review.user }}{% elif review.rule %}<a href="{{ review.rule.get_absolute_url }}">{{ review.rule_name }}</a>{% else %}{{ review.rule_name|default:_("Rule") }}{% endif %}{% if review.old_revision %} <span class="small">({% trans "previous revision" %})</span>{% endif %}
             {% if review.comment %}<div class="small text-muted">&ldquo;{{ review.comment }}&rdquo;</div>{% endif %}</td>
           <td><span class="badge text-bg-{{ review.color }}">{{ review.status }}</span></td>
           <td class="text-nowrap small">{% if review.time %}{{ review.time|isodatetime:"minutes" }}{% else %}&mdash;{% endif %}</td>
@@ -210,8 +210,8 @@
     {% endif %}
     {% if components %}
     <div class="card">
-      <h2 class="card-header">{% trans "Included with It" %}</h2>
-      <div class="card-body text-muted small pb-0">{% trans "Created with this object or added by its submitter while pending. Approved or rejected together with it." %}</div>
+      <h2 class="card-header">{% trans "Included Objects" %}</h2>
+      <div class="card-body text-muted small pb-0">{% trans "These objects were created with this object, or added by the submitter while the request was pending. They are approved or rejected together with it." %}</div>
       <table class="table table-hover">
         {% for label, count, url in components %}
         <tr><td>{% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}{{ label }}{% endif %}</td><td class="text-end">{{ count }}</td></tr>
@@ -252,7 +252,7 @@
           <td>
             {% blocktrans with have=approvals_so_far|length need=object.required_approvals %}{{ have }} of {{ need }}{% endblocktrans %}
             {% if approvals_so_far %}<span class="text-muted">&middot; {{ approvals_so_far|join:", " }}</span>{% endif %}
-            {% if has_approved and object.status == 'pending' %}<div class="text-muted small">{% trans "You approved this. Waiting for another approver." %}</div>{% endif %}
+            {% if has_approved and object.status == 'pending' %}<div class="text-muted small">{% trans "You approved this request. Another approver must also approve it." %}</div>{% endif %}
           </td>
         </tr>
         {% endif %}
@@ -321,7 +321,7 @@
           {% csrf_token %}
           {{ comment_form.text }}
           <div class="d-flex justify-content-between align-items-center gap-2 mt-2">
-            <span class="text-muted small">{% trans "Doesn't decide anything. Submitter and approvers are notified." %}</span>
+            <span class="text-muted small">{% trans "A comment does not decide the request. The submitter and the approvers are notified." %}</span>
             <button type="submit" class="btn btn-sm btn-primary text-nowrap flex-shrink-0"><i class="mdi mdi-comment-outline"></i> {% trans "Comment" %}</button>
           </div>
         </form>

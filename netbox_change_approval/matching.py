@@ -256,7 +256,7 @@ def constraint_errors(constraint, models):
         return []
     filters = constraint if isinstance(constraint, list) else [constraint]
     if not all(isinstance(f, dict) and all(isinstance(k, str) for k in f) for f in filters):
-        return ['Must be an object such as {"status": "planned"}, or a list of them.']
+        return ['Enter an object such as {"status": "planned"}, or a list of such objects.']
     messages = []
     for constraint_dict in filters:
         if not constraint_dict:
@@ -264,5 +264,6 @@ def constraint_errors(constraint, models):
         errors = [_path_error(model, constraint_dict) for model in models]
         if errors and all(errors):
             messages.append(errors[0] if len(models) == 1 else
-                            f'{json.dumps(constraint_dict, default=str)} fits none of the object types: {errors[0]}')
+                            f'{json.dumps(constraint_dict, default=str)} does not work with any of the object '
+                            f'types: {errors[0]}')
     return messages

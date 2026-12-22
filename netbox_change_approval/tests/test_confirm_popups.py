@@ -69,8 +69,8 @@ class ConfirmPopupTests(TestCase):
     def test_retract_popup_has_both_choices(self):
         self.client.force_login(self.alice)
         response = self.client.get(_url('retract', self.cr), **POPUP)
-        self.assertContains(response, 'Retract and Edit')
-        self.assertContains(response, 'Retract and Discard')
+        self.assertContains(response, 'Withdraw and Edit')
+        self.assertContains(response, 'Withdraw and Discard')
 
     def test_denied_popup_moves_the_page_instead(self):
         # The submitter can't decide their own request: the whole page goes

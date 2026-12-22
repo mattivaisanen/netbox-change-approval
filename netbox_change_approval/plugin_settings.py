@@ -70,40 +70,42 @@ SETTINGS = (
     Setting(
         'pending_row_style',
         _('Pending row style'),
-        _('How pending objects look in object lists and rack elevations.'),
+        _('How objects with pending changes are shown in object lists and rack elevations.'),
         KIND_CHOICE,
         choices=(
-            ('by_action', _('By action: green new, blue edit, red delete, with the requested values')),
-            ('outline', _('Outline: one yellow outline for every pending object')),
+            ('by_action', _('By action: green for new, blue for edited, red for deleted, with the requested '
+                            'values')),
+            ('outline', _('Outline: the same yellow outline for every pending object')),
         ),
     ),
     Setting(
         'group_components_with_parent',
-        _('Group components with their new device or VM'),
+        _('Combine components with their new device or virtual machine'),
         _(
-            'Interfaces, ports, IPs and other components of a device or VM waiting for approval '
-            'belong to its request instead of getting their own.'
+            'The interfaces, ports, IP addresses and other components of a new device or virtual machine '
+            'belong to the same request, instead of a separate request for each.'
         ),
         KIND_BOOL,
     ),
     Setting(
         'work_sheets',
-        _('Field work sheet'),
-        _('Turn approved changes that need work on site into tasks on the Work Sheet.'),
+        _('Work sheet'),
+        _('Approved changes that require work on site are added as tasks to the Work Sheet.'),
         KIND_BOOL,
     ),
     Setting(
         'change_sets',
         _('Change sets'),
-        _('Let people collect several changes in a change set and submit them for approval as one.'),
+        _('Users can collect several changes in a change set and submit them for approval together.'),
         KIND_BOOL,
     ),
     Setting(
         'scheduled_approvals',
         _('Scheduled approvals'),
         _(
-            'Approvers can give a time to apply an approved change, such as a maintenance window. '
-            'Off: changes apply when approved; ones already scheduled still apply at their time.'
+            'Approvers can set a time when an approved change is applied, for example a maintenance window. '
+            'When off, changes are applied immediately after approval. Changes that are already scheduled '
+            'are still applied at their scheduled time.'
         ),
         KIND_BOOL,
     ),
@@ -111,45 +113,47 @@ SETTINGS = (
         'send_back',
         _('Send back'),
         _(
-            'Approvers can send a request back to its submitter for changes instead of rejecting it. '
-            'Off: requests already sent back can still be revised.'
+            'Approvers can send a request back to its submitter to be changed, instead of rejecting it. When '
+            'off, requests that were already sent back can still be revised.'
         ),
         KIND_BOOL,
     ),
     Setting(
         'comments',
         _('Comments'),
-        _('Anyone who can see a request can comment on it. Off: earlier comments stay visible.'),
+        _('All users who can view a request can comment on it. When off, existing comments stay visible.'),
         KIND_BOOL,
     ),
     Setting(
         'stand_ins',
-        _('Stand-ins'),
+        _('Delegates'),
         _(
-            'Approvers who are away can name a stand-in on the Away page, who decides for them. '
-            'Off: the page is closed and approvals go to the group members only.'
+            'An approver who is away can select a delegate on the Out of Office page. The delegate decides '
+            'requests for the approver. When off, the page is not available, and only the members of the '
+            'approver group decide requests.'
         ),
         KIND_BOOL,
     ),
     Setting(
         'notifications',
         _('Notifications'),
-        _('NetBox notifications (the bell) about change requests. Off: none; Event Rules still run.'),
+        _('Send NetBox notifications (bell icon) about change requests. When off, no notifications are sent, '
+          'but event rules still run.'),
         KIND_BOOL,
     ),
     Setting(
         'widget_drawings',
-        _('Widget drawings'),
-        _('The animated drawing in the Pending Approvals widget when nothing is waiting.'),
+        _('Widget animations'),
+        _('Show an animated drawing in the Pending Approvals widget when no requests are waiting.'),
         KIND_BOOL,
     ),
     Setting(
         'status_changes',
         _('Status changes without approval'),
         _(
-            'Edits that change only the status of an object (planned to active and so on) apply at once, unless '
-            'a "Needs approval" rule other than the Default rule covers the object. '
-            'Off: they need approval like any other edit.'
+            'Edits that change only the status of an object, for example from planned to active, are applied '
+            'immediately. An exception is an object that is covered by a "Needs approval" rule other than '
+            'the Default rule. When off, status changes need approval like all other edits.'
         ),
         KIND_BOOL,
     ),
@@ -157,8 +161,9 @@ SETTINGS = (
         'background_threshold',
         _('Background jobs'),
         _(
-            'Approving or rejecting at least this many changes at once runs as a NetBox background job, '
-            'so a big decision cannot time out. 1: always. Empty: never.'
+            'When you approve or reject this number of changes or more at the same time, NetBox processes '
+            'them in a background job. This prevents timeouts. Enter 1 to always use a background job. Leave '
+            'blank to never use one.'
         ),
         KIND_NUMBER,
     ),
@@ -166,9 +171,10 @@ SETTINGS = (
         'webhook_message',
         _('Webhook message'),
         _(
-            'The text webhooks get as {{ data.message }}, in Jinja2. Variables: by, by_email, title, action, '
-            'object_type, object, comment, link, id, status, reason, submitted_by, submitted_by_email, '
-            'approver_group. Teams needs a blank line between lines. Empty: the default text.'
+            'The text that webhooks receive as {{ data.message }}, written as a Jinja2 template. Variables: '
+            'by, by_email, title, action, object_type, object, comment, link, id, status, reason, '
+            'submitted_by, submitted_by_email, approver_group. Microsoft Teams requires a blank line between '
+            'lines. Leave blank to use the default text.'
         ),
         KIND_TEMPLATE,
     ),

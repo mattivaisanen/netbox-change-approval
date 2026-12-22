@@ -161,6 +161,6 @@ def revise_url(change_request):
 def revise_message(change_request):
     """Shown on the form the "Revise" button opens."""
     who = change_request.decided_by or _('An approver')
-    return _('Revising request #%(pk)s. %(who)s asked: "%(comment)s"') % {
+    return _('You are revising request #%(pk)s. Comment from %(who)s: "%(comment)s"') % {
         'pk': change_request.pk, 'who': who, 'comment': change_request.decision_comment,
     }

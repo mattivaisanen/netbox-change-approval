@@ -63,9 +63,9 @@
      Runs again after NetBox swaps a table in (sorting, paging, filtering). */
   (function () {
     var labels = {
-      create: "{% trans 'New, awaiting approval' %}",
-      update: "{% trans 'Edit awaiting approval' %}",
-      'delete': "{% trans 'Delete awaiting approval' %}"
+      create: "{% trans 'New object, waiting for approval' %}",
+      update: "{% trans 'Edit, waiting for approval' %}",
+      'delete': "{% trans 'Deletion, waiting for approval' %}"
     };
     var icons = {create: 'mdi-plus-circle', update: 'mdi-pencil-circle', 'delete': 'mdi-minus-circle'};
     function mark(root) {

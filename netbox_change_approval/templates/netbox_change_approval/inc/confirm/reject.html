@@ -2,12 +2,12 @@
 {# Children sit in a vstack with mb-0: even 1rem gaps and no extra space before the footer, like NetBox's own dialogs. #}
 <div class="vstack gap-3">
   <p class="mb-0">
-    {% trans "This will discard:" %}
+    {% trans "These changes will be rejected:" %}
     <strong>{{ object.get_action_display }} {{ object.object_repr }}</strong>
   </p>
   {% if batch_count > 1 %}
   <p class="mb-0 text-warning">
-    {% blocktrans %}This request is part of a batch of {{ batch_count }} pending changes — rejecting will discard all of them with the same comment.{% endblocktrans %}
+    {% blocktrans %}This request is part of a batch of {{ batch_count }} pending changes. If you reject it, all of them are rejected with the same comment.{% endblocktrans %}
   </p>
   {% endif %}
   <div>

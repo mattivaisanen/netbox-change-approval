@@ -59,7 +59,8 @@ def patch_rack_elevation_svg():
     from dcim.svg.racks import RackElevationSVG
 
     if not all(hasattr(RackElevationSVG, name) for name in ('_setup_drawing', '_draw_device', 'draw_face')):
-        logger.warning('NetBox draws rack elevations differently now: pending devices are not marked in them')
+        logger.warning('This version of NetBox draws rack elevations differently, so pending devices are not '
+                       'marked in them')
         return
 
     original_setup_drawing = RackElevationSVG._setup_drawing
@@ -116,7 +117,7 @@ def patch_rack_elevation_svg():
             _draw_requested_moves(self, face, Rect)
         except Exception:
             # Never break the elevation over a preview.
-            logger.exception('Could not draw the pending changes of a rack')
+            logger.exception('Could not show the pending changes in a rack elevation')
 
     RackElevationSVG._setup_drawing = _setup_drawing
     RackElevationSVG._draw_device = _draw_device

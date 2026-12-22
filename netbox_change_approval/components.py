@@ -175,8 +175,8 @@ def _check_owner(parent_request, user):
 
     if user is None or parent_request.submitted_by_id != user.pk:
         raise ObjectLocked(parent_request, message=_(
-            'This belongs to %(object)s, which is new and waiting for approval (request #%(pk)s). '
-            'Until it is decided, only its submitter can change it.'
+            'This belongs to %(object)s, a new object that is waiting for approval (request #%(pk)s). Only '
+            'the submitter can change it until the request is decided.'
         ) % {'object': parent_request.object_repr, 'pk': parent_request.pk})
 
 

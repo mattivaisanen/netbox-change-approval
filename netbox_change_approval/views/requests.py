@@ -102,7 +102,7 @@ class ChangeRequestView(_AnyLoggedInUserCanView, generic.ObjectView):
         if change_request is not None and not permissions.can_view_change_request(request.user, change_request):
             messages.warning(
                 request,
-                _("You don't have access to this change request, because you can't view the object it changes."),
+                _('You do not have permission to view this change request, because you cannot view its object.'),
             )
             return redirect(reverse('plugins:netbox_change_approval:changerequest_inbox'))
         if change_request is not None and request.user.is_authenticated:
@@ -194,10 +194,10 @@ class ChangeRequestCommentView(ConditionalLoginRequiredMixin, View):
     def post(self, request, pk):
         change_request = get_object_or_404(ChangeRequest, pk=pk)
         if not features.on(features.COMMENTS):
-            messages.error(request, _('Comments are turned off.'))
+            messages.error(request, _('Comments are disabled.'))
             return redirect(change_request.get_absolute_url())
         if not request.user.is_authenticated or not permissions.can_view_change_request(request.user, change_request):
-            messages.error(request, _("You don't have access to this change request."))
+            messages.error(request, _('You do not have permission to view this change request.'))
             return redirect(reverse('plugins:netbox_change_approval:changerequest_inbox'))
         form = forms.ChangeRequestCommentForm(request.POST)
         if form.is_valid():
@@ -205,9 +205,9 @@ class ChangeRequestCommentView(ConditionalLoginRequiredMixin, View):
                 change_request=change_request, author=request.user, text=form.cleaned_data['text'],
             )
             notifications.comment_added(comment)
-            messages.success(request, _('Comment added.'))
+            messages.success(request, _('The comment was added.'))
         else:
-            messages.error(request, _('Comment not added: %(errors)s') % {
+            messages.error(request, _('The comment was not added: %(errors)s') % {
                 'errors': '; '.join(e for errors in form.errors.values() for e in errors),
             })
         return redirect(f'{change_request.get_absolute_url()}#comments')

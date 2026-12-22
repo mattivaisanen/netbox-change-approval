@@ -237,7 +237,7 @@ def start(units, decision, user, comment='', apply_at=None, revisions=None):
         # requests at the same moment.
         list(ChangeRequest.objects.select_for_update().filter(pk__in=pks).order_by('pk'))
         if busy_pks(pks):
-            raise Busy(_('These changes are being decided in the background already.'))
+            raise Busy(_('A background job is already processing the decision for these changes.'))
         job = DecisionJob.enqueue(
             name=name[:200],
             user=user,
@@ -271,7 +271,7 @@ def run(job, decision, units, comment='', apply_at=None, log=None, revisions=Non
     for members in units:
         found = [by_pk[pk] for pk in members if pk in by_pk]
         if len(found) != len(members):
-            outcome.fail(members, _('Deleted before the job ran.'))
+            outcome.fail(members, _('The request was deleted before the job started.'))
             continue
         loaded.append(found)
 
@@ -281,11 +281,11 @@ def run(job, decision, units, comment='', apply_at=None, log=None, revisions=Non
         decide(loaded, decision, user, comment=comment, apply_at=when, outcome=outcome, revisions=revisions)
 
     verb = _('Applied') if decision == APPROVE else _('Rejected')
-    log.info(f'{verb} {outcome.done} change(s).')
+    log.info(f'{verb} changes: {outcome.done}.')
     if outcome.scheduled:
-        log.info(f'{outcome.scheduled} change(s) scheduled for {outcome.scheduled_for:%Y-%m-%d %H:%M %Z}.')
+        log.info(f'Changes scheduled for {outcome.scheduled_for:%Y-%m-%d %H:%M %Z}: {outcome.scheduled}.')
     if outcome.recorded:
-        log.info(f'Approval recorded on {outcome.recorded} change(s) that need more approvers.')
+        log.info(f'Approval recorded for changes that need more approvals: {outcome.recorded}.')
     for line in outcome.failed:
         log.warning(f'Not changed: {line}')
     return outcome

@@ -33,10 +33,12 @@ class ChangeRequestApproveView(_ChangeRequestDecisionView):
         if (denied := super().check_permission(request)) is not None:
             return denied
         if self.change_request.scheduled_for is not None:
-            messages.warning(request, _('Already approved and scheduled. Use Apply now or Cancel schedule.'))
+            messages.warning(request, _('This request is already approved and scheduled. Use Apply Now or '
+                                        'Cancel Schedule.'))
             return redirect(self.change_request.get_absolute_url())
         if self.change_request.has_approved(request.user):
-            messages.warning(request, _('You already approved this. It needs another approver.'))
+            messages.warning(request, _('You already approved this request. Another approver must also '
+                                        'approve it.'))
             return redirect(self.change_request.get_absolute_url())
         return None
 
@@ -74,11 +76,11 @@ class ChangeRequestApproveView(_ChangeRequestDecisionView):
         if request.POST.get('apply_at') and not features.on(features.SCHEDULED_APPROVALS):
             # A page opened before the feature was turned off: don't apply
             # now what the approver meant for later.
-            messages.error(request, _('Scheduled approvals are turned off. Nothing was approved.'))
+            messages.error(request, _('Scheduled approvals are disabled. No requests were approved.'))
             return redirect(self.change_request.get_absolute_url())
         form = forms.ChangeRequestApproveForm(request.POST)
         if not form.is_valid():
-            messages.error(request, _('Could not process request: %(errors)s') % {
+            messages.error(request, _('The request could not be processed: %(errors)s') % {
                 'errors': '; '.join(e for errors in form.errors.values() for e in errors),
             })
             return redirect(self.change_request.get_absolute_url())
@@ -98,26 +100,29 @@ class ChangeRequestApproveView(_ChangeRequestDecisionView):
             # approvals just recorded), and every request stays pending.
             result = approvals.approve(targets, request.user, apply_at=apply_at, revisions=seen)
         except ChangeConflict as e:
-            messages.error(request, _('Not applied: %(error)s Reject this request and resubmit it.') % {'error': e})
+            messages.error(request, _('The change was not applied: %(error)s Reject this request and submit '
+                                      'the change again.') % {'error': e})
             return redirect(self.change_request.get_absolute_url())
         except (ValidationError, FieldDoesNotExist) as e:
             messages.error(
-                request, _('Not applied: %(error)s') % {'error': '; '.join(getattr(e, 'messages', [str(e)]))}
+                request, _('The change was not applied: '
+                           '%(error)s') % {'error': '; '.join(getattr(e, 'messages', [str(e)]))}
             )
             return redirect(self.change_request.get_absolute_url())
         except approvals.AlreadyDecided as e:
             messages.warning(request, str(e))
             return redirect(self.change_request.get_absolute_url())
         if result.applied:
-            messages.success(request, _('Approved and applied %(count)d change(s).') % {'count': len(targets)})
+            messages.success(request, _('Changes approved and applied: %(count)d.') % {'count': len(targets)})
         elif result.scheduled_for:
-            messages.success(request, _('Approved. %(count)d change(s) will be applied at %(when)s.') % {
+            messages.success(request, _('Changes approved: %(count)d. They will be applied at %(when)s.') % {
                 'count': len(targets),
                 'when': date_format(timezone.localtime(result.scheduled_for), 'SHORT_DATETIME_FORMAT'),
             })
         else:
             messages.success(request, _(
-                'Approval recorded (%(have)d of %(need)d). It is applied once %(left)d more approver(s) approve.'
+                'Your approval was recorded (%(have)d of %(need)d). Approvals still needed before the change '
+                'is applied: %(left)d.'
             ) % {'have': result.have, 'need': result.need, 'left': result.need - result.have})
         return redirect(_safe_return_url(form.cleaned_data.get('return_url')))
 
@@ -133,20 +138,21 @@ class ChangeRequestScheduleView(ConditionalLoginRequiredMixin, View):
             ChangeRequest.objects.filter(status=StatusChoices.PENDING, scheduled_for__isnull=False), pk=pk,
         )
         if not (_can_decide(request.user, change_request) or change_request.scheduled_by_id == request.user.pk):
-            messages.error(request, _("You can't change this request's schedule."))
+            messages.error(request, _('You do not have permission to change the schedule of this request.'))
             return redirect(change_request.get_absolute_url())
         if request.POST.get('action') == 'apply_now':
             change_request.scheduled_by = request.user
             applied = scheduling.apply_scheduled(change_request)
             if applied:
-                messages.success(request, _('Applied now.'))
+                messages.success(request, _('The change was applied.'))
             elif applied is None:
-                messages.info(request, _('Already decided or unscheduled meanwhile.'))
+                messages.info(request, _('Another user already decided this request or canceled its schedule.'))
             else:
-                messages.error(request, _('Could not be applied; the schedule was canceled. See the request.'))
+                messages.error(request, _('The change could not be applied, and its schedule was canceled. '
+                                          'See the request for details.'))
         else:
             scheduling.cancel(change_request)
-            messages.info(request, _('Schedule canceled. The request waits for a decision again.'))
+            messages.info(request, _('The schedule was canceled. The request needs a decision again.'))
         return redirect(change_request.get_absolute_url())
 
 
@@ -180,7 +186,7 @@ class ChangeRequestRejectView(_ChangeRequestDecisionView):
             return self._start_job(request, targets, background.REJECT, comment=form.cleaned_data['comment'])
         if not _close_all(request, targets, 'reject', form.cleaned_data['comment']):
             return redirect(self.change_request.get_absolute_url())
-        messages.success(request, _('Rejected %(count)d change(s).') % {'count': len(targets)})
+        messages.success(request, _('Changes rejected: %(count)d.') % {'count': len(targets)})
         return redirect(_safe_return_url(form.cleaned_data.get('return_url')))
 
 
@@ -197,7 +203,7 @@ class ChangeRequestRetractView(_ChangeRequestDecisionView):
         if (closed := self._not_open(request)) is not None:
             return closed
         if self.change_request.submitted_by_id != request.user.pk:
-            messages.error(request, _('You can only retract your own requests.'))
+            messages.error(request, _('You can only withdraw your own requests.'))
             return redirect(self.change_request.get_absolute_url())
         return None
 
@@ -217,7 +223,7 @@ class ChangeRequestRetractView(_ChangeRequestDecisionView):
             return denied
         form = ConfirmationForm(request.POST)
         if not form.is_valid():
-            messages.error(request, _('Could not process request.'))
+            messages.error(request, _('The request could not be processed.'))
             return redirect(_default_return_url())
 
         targets = _batch_targets(self.change_request)
@@ -232,7 +238,7 @@ class ChangeRequestRetractView(_ChangeRequestDecisionView):
             ))
         if not _close_all(request, targets, 'retract'):
             return redirect(self.change_request.get_absolute_url())
-        messages.success(request, _('Retracted %(count)d change(s).') % {'count': len(targets)})
+        messages.success(request, _('Changes withdrawn: %(count)d.') % {'count': len(targets)})
         return redirect(_safe_return_url(form.cleaned_data.get('return_url')))
 
 
@@ -244,7 +250,7 @@ class ChangeRequestSendBackView(_ChangeRequestDecisionView):
 
     def check_permission(self, request):
         if not features.on(features.SEND_BACK):
-            messages.error(request, _('Send back is turned off. Reject the request instead.'))
+            messages.error(request, _('Sending requests back is disabled. Reject the request instead.'))
             return redirect(self.change_request.get_absolute_url())
         return super().check_permission(request)
 
@@ -277,7 +283,7 @@ class ChangeRequestSendBackView(_ChangeRequestDecisionView):
             return redirect(self.change_request.get_absolute_url())
         messages.success(
             request,
-            _('Sent %(count)d change(s) back to %(user)s for revision.') % {
+            _('Changes sent back to %(user)s for revision: %(count)d.') % {
                 'count': len(targets), 'user': self.change_request.submitted_by or _('the submitter'),
             },
         )
@@ -308,7 +314,8 @@ class ChangeRequestReviseView(_SentBackView):
             return denied
         url = revision.revise_url(self.change_request)
         if url is None:
-            messages.error(request, _("The object this request changes no longer exists. Discard the request instead."))
+            messages.error(request, _('The object of this request no longer exists. Discard the request '
+                                      'instead.'))
             return redirect(self.change_request.get_absolute_url())
         if self.change_request.decision_comment:
             messages.info(request, revision.revise_message(self.change_request))
@@ -331,7 +338,7 @@ class ChangeRequestDiscardView(_SentBackView):
             return denied
         form = ConfirmationForm(request.POST)
         if not form.is_valid():
-            messages.error(request, _('Could not process request.'))
+            messages.error(request, _('The request could not be processed.'))
             return redirect(self.change_request.get_absolute_url())
         targets = [self.change_request]
         if self.change_request.batch_id:
@@ -341,7 +348,7 @@ class ChangeRequestDiscardView(_SentBackView):
             ))
         if not _close_all(request, targets, 'retract'):
             return redirect(self.change_request.get_absolute_url())
-        messages.success(request, _('Discarded %(count)d change(s).') % {'count': len(targets)})
+        messages.success(request, _('Changes discarded: %(count)d.') % {'count': len(targets)})
         return redirect(_safe_return_url(
             form.cleaned_data.get('return_url'), reverse('plugins:netbox_change_approval:changerequest_inbox'),
         ))
@@ -396,7 +403,7 @@ class _BulkDecisionView(_PopupRedirectMixin, ConditionalLoginRequiredMixin, View
         selected = self._selected(request)
         return_url = self._return_url(request)
         if not selected.exists():
-            messages.warning(request, _('No requests selected that you can decide.'))
+            messages.warning(request, _('You cannot decide any of the selected requests.'))
             return redirect(return_url)
 
         form = forms.ChangeRequestBulkRejectForm(request.POST) if self.decision == 'reject' else None
@@ -421,7 +428,8 @@ class _BulkDecisionView(_PopupRedirectMixin, ConditionalLoginRequiredMixin, View
         busy = background.busy_pks(cr.pk for group in groups for cr in group)
         if busy:
             groups = [group for group in groups if not any(cr.pk in busy for cr in group)]
-            messages.info(request, _('Skipped %(count)d change(s) being decided in the background already.') % {
+            messages.info(request, _('Changes skipped because a background job is already processing them: '
+                                     '%(count)d.') % {
                 'count': len(busy),
             })
         comment = form.cleaned_data['comment'] if form is not None else ''
@@ -434,9 +442,11 @@ class _BulkDecisionView(_PopupRedirectMixin, ConditionalLoginRequiredMixin, View
                 messages.info(request, str(e))
                 return redirect(return_url)
             text = (
-                _('Approving %(count)d changes in the background. Progress: <a href="%(url)s">job #%(job)s</a>.')
+                _('Changes being approved in the background: %(count)d. Progress: <a href="%(url)s">job '
+                  '#%(job)s</a>.')
                 if self.decision == 'approve' else
-                _('Rejecting %(count)d changes in the background. Progress: <a href="%(url)s">job #%(job)s</a>.')
+                _('Changes being rejected in the background: %(count)d. Progress: <a href="%(url)s">job '
+                  '#%(job)s</a>.')
             )
             messages.info(request, mark_safe(text % {
                 'count': count, 'url': job.get_absolute_url(), 'job': job.pk,
@@ -447,19 +457,19 @@ class _BulkDecisionView(_PopupRedirectMixin, ConditionalLoginRequiredMixin, View
         done, recorded, failed = outcome.done, outcome.recorded, outcome.failed
 
         if self.decision == 'reject':
-            messages.success(request, _('Rejected %(count)d change(s).') % {'count': done})
+            messages.success(request, _('Changes rejected: %(count)d.') % {'count': done})
         elif done:
-            messages.success(request, _('Approved and applied %(count)d change(s).') % {'count': done})
+            messages.success(request, _('Changes approved and applied: %(count)d.') % {'count': done})
         if recorded:
             messages.info(
                 request,
-                _('Approval recorded on %(count)d change(s) that need more approvers before they are applied.')
+                _('Approval recorded for changes that need more approvals before they are applied: %(count)d.')
                 % {'count': recorded},
             )
         if failed:
             messages.error(
                 request,
-                _('Not changed: %(errors)s') % {'errors': ' '.join(failed)},
+                _('These requests were not changed: %(errors)s') % {'errors': ' '.join(failed)},
             )
         return redirect(return_url)
 

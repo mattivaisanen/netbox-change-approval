@@ -70,7 +70,7 @@ class PendingMarksTests(TestCase):
 
     def test_badge_shows_total_only(self):
         html = self._list()
-        self.assertIn('3 pending approvals', html)
+        self.assertIn('3 waiting for approval', html)
         self.assertNotIn('1 edit<', html)
 
     @override_settings(PLUGINS_CONFIG=PLUGINS_CONFIG_OUTLINE)

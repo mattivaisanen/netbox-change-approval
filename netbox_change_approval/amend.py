@@ -95,8 +95,8 @@ def amend(change_request, instance, request):
         if not diff:
             change_request.retract(request.user)
             messages.info(request, _(
-                'Request #%(pk)s withdrawn: your edit puts everything back as it is now, so there is '
-                'nothing left to approve.'
+                'Request #%(pk)s was withdrawn. Your edit restores the current values, so there is nothing '
+                'to approve.'
             ) % {'pk': change_request.pk}, fail_silently=True)
             return None
     else:
@@ -131,7 +131,7 @@ def amend(change_request, instance, request):
 
     if change_request.action == ActionChoices.CREATE:
         say_instead_of_netbox(request, _(
-            'Request #%(pk)s updated (revision %(rev)s) and sent to the approvers again.'
+            'Request #%(pk)s was updated (revision %(rev)s) and sent to the approvers again.'
         ) % {'pk': change_request.pk, 'rev': change_request.revision})
         return None
     return change_request

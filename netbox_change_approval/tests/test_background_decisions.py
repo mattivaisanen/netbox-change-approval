@@ -107,7 +107,7 @@ class BackgroundDecisionTests(TestCase):
         change_request = self.requests[0]
 
         page = self.client.get(change_request.get_absolute_url())
-        self.assertContains(page, 'Approving 3 change(s) in the background.')
+        self.assertContains(page, 'Changes being approved in the background: 3.')
         self.assertNotContains(page, reverse(
             'plugins:netbox_change_approval:changerequest_reject', kwargs={'pk': change_request.pk},
         ))
@@ -136,9 +136,9 @@ class BackgroundDecisionTests(TestCase):
         self.assertEqual(ChangeRequest.objects.get(pk=self.requests[0].pk).status, StatusChoices.PENDING)
         self.assertEqual(ChangeRequest.objects.filter(status=StatusChoices.APPLIED).count(), 2)
         page = self.client.get(self.requests[0].get_absolute_url())
-        self.assertContains(page, 'The background approval did not go through.')
+        self.assertContains(page, 'The background approval failed.')
         other = self.client.get(self.requests[1].get_absolute_url())
-        self.assertNotContains(other, 'did not go through')
+        self.assertNotContains(other, 'background approval failed')
 
     def test_job_fails_when_nothing_could_be_decided(self):
         self._bulk('approve', [cr.pk for cr in self.requests])

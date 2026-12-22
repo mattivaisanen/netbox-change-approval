@@ -114,7 +114,7 @@ class FeatureSwitchTests(TestCase):
         self.client.force_login(self.approver)
         url = reverse('plugins:netbox_change_approval:away')
         page = self.client.get(url)
-        self.assertContains(page, 'Stand-ins are turned off')
+        self.assertContains(page, 'Delegates are disabled')
         self.assertNotContains(page, 'name="stand_in"')
         self.client.post(url, {'clear': '1'})
         self.assertTrue(ApproverAbsence.objects.exists())

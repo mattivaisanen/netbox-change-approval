@@ -82,7 +82,7 @@ def parse_revisions(text):
 
 
 def updated_message(change_request):
-    return _('Request #%(pk)s was updated after you opened it. Look at the current version and decide again.') % {
+    return _('Request #%(pk)s was updated after you opened it. Check the current version and decide again.') % {
         'pk': change_request.pk,
     }
 
@@ -116,7 +116,7 @@ def approve(members, user, apply_at=None, revisions=None):
             ).order_by('pk')
         )
         if len(locked) != len(members):
-            raise AlreadyDecided(_('Someone else decided this request in the meantime.'))
+            raise AlreadyDecided(_('Another user already decided this request.'))
         for change_request in locked:
             if revisions.get(change_request.pk) != change_request.revision:
                 raise AlreadyDecided(updated_message(change_request))

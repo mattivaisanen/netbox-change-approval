@@ -6,9 +6,9 @@
     &mdash;
     {% trans "unknown user" as unknown_user %}
     {% with parent=change_request.target_object|linkify|default:change_request.object_repr user=change_request.submitted_by_label|default:unknown_user %}
-    {% blocktrans %}{{ parent }} was requested by {{ user }}.{% endblocktrans %}
+    {% blocktrans %}{{ user }} requested {{ parent }}.{% endblocktrans %}
     {% endwith %}
-    {% if is_submitter %}{% trans "You can change this; it goes into that request." %}{% else %}{% trans "Only the submitter can change this until it is decided." %}{% endif %}
+    {% if is_submitter %}{% trans "You can change this object. Your change is added to that request." %}{% else %}{% trans "Only the submitter can change this object until the request is decided." %}{% endif %}
   </div>
   <a href="{{ change_request.get_absolute_url }}" class="btn btn-sm btn-warning text-nowrap">
     {% trans "View Request" %}

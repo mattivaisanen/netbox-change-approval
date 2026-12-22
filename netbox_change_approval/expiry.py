@@ -64,4 +64,4 @@ if system_job is not None:
 
         def run(self, *args, **kwargs):
             count = expire_overdue()
-            self.logger.info(f'Expired {count} change request(s).')
+            self.logger.info(f'Expired change requests: {count}.')

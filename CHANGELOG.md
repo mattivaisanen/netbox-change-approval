@@ -29,6 +29,10 @@ Changed:
   link to set it.
 - Without an approver group, people who submit a change read that an
   administrator decides it, instead of the name of a group that is not set.
+- All texts are reviewed and use clear, standard English. *Retract* is now
+  *Withdraw*, *Stand-in* is *Delegate* and *Away / Stand-in* is *Out of
+  Office*. Stored values, settings and API fields keep their names; column
+  headings in exports and label texts in the API follow the new texts.
 
 Fixed:
 - "Decided together with" on a request page lists only requests you may see.

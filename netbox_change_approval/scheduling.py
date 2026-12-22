@@ -74,7 +74,8 @@ def apply_scheduled(change_request):
                 # Only what was approved: a request changed after it was
                 # scheduled needs its approvals again.
                 if any(m.current_approvals().count() < m.required_approvals for m in locked):
-                    raise ValidationError(_('It was changed after it was scheduled, so it needs approval again.'))
+                    raise ValidationError(_('The object was changed after the change was scheduled, so the '
+                                            'request needs approval again.'))
                 for member in locked:
                     member.apply(user=user)
         return True
@@ -122,4 +123,4 @@ if system_job is not None:
 
         def run(self, *args, **kwargs):
             count = apply_due()
-            self.logger.info(f'Applied {count} scheduled change request(s).')
+            self.logger.info(f'Applied scheduled change requests: {count}.')

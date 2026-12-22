@@ -15,9 +15,9 @@ NetBox `configuration.py`.
 | `scheduled_approvals` | bool | `True` | Approvers can give an **Apply at** time when approving. `False` hides it; requests already scheduled still apply at their time. |
 | `send_back` | bool | `True` | Approvers can send a request back to its submitter for changes. `False` hides **Send Back** (Reject still works); requests already sent back can still be revised. |
 | `comments` | bool | `True` | Comments on change requests. `False` hides the comment box; earlier comments stay visible. |
-| `stand_ins` | bool | `True` | Away / Stand-in page: an away approver's stand-in decides for them. `False` closes the page and stand-ins stop deciding. |
+| `stand_ins` | bool | `True` | Out of Office page: an away approver's delegate decides for them. `False` closes the page and delegates stop deciding. |
 | `notifications` | bool | `True` | NetBox notifications (the bell) from this plugin. `False` sends none; Event Rules (webhooks) still run. |
-| `widget_drawings` | bool | `True` | The animated drawing in the Pending Approvals widget when nothing is waiting. `False` shows only the line of text. |
+| `widget_drawings` | bool | `True` | Show an animated drawing in the Pending Approvals widget when no requests are waiting. `False` shows only the line of text. |
 | `status_changes` | bool | `True` | Edits that change only an object's status (for example planned to active) apply at once without approval, unless a "Needs approval" rule other than the Default rule matches. NetBox's change log still records them. Edits that change the status together with other fields, and status changes on an object with a pending request, still go through approval. `False` makes status changes need approval too. |
 | `background_threshold` | int or None | `20` | Approving or rejecting at least this many changes at once runs as a NetBox background job, so a big decision can't time out. `1` runs every decision in the background; `None` or `0` never. Also on the Settings page. |
 | `netbox_url` | str | `''` | NetBox's address as users reach it, e.g. `https://netbox.example.com`. Puts full links (`link`) in webhook data; see [webhooks.md](webhooks.md). Only in `configuration.py`. |
@@ -86,8 +86,8 @@ reuse infrastructure NetBox already has a UI for:
   [Letting specific users skip approval entirely](usage.md#letting-specific-users-skip-approval-entirely).
 - **Approval rules** — Change Approval → Approval Rules. Who approves what,
   and what is auto-approved or skipped. Rows in the `ApprovalRule` table.
-- **Stand-ins** — Change Approval → Away / Stand-in. Each approver names
-  their own stand-in and the days they're away. See
+- **Delegates** — Change Approval → Out of Office. Each approver names
+  their own delegate and the days they're away. See
   [Backup approvers](usage.md#backup-approvers).
 - **Notifications** — Operations → Event Rules, against the `Change Request`
   object type. See
