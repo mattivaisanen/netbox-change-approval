@@ -4,7 +4,7 @@
   <div class="nbca-changeset-bar alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2 mx-3 mt-2 mb-0 py-2 d-print-none" role="status">
     <span>
       <i class="mdi mdi-package-variant-closed"></i>
-      {% blocktrans with name=change_set.name %}Working in change set <strong>{{ name }}</strong>{% endblocktrans %}
+      {% blocktrans with name=change_set.name %}Active change set: <strong>{{ name }}</strong>{% endblocktrans %}
       &middot; {% blocktrans count counter=count %}{{ counter }} change{% plural %}{{ counter }} changes{% endblocktrans %}
     </span>
     <span class="d-flex gap-2">

@@ -7,8 +7,8 @@ class ObjectLocked(Exception):
         self.change_request = change_request
         super().__init__(message or (
             _(
-                'This object has a pending change (request #%(pk)s) awaiting approval. '
-                'Resolve it before making another change.'
+                'This object already has a change waiting for approval (request #%(pk)s). That request must '
+                'be decided or withdrawn before you can make another change.'
             ) % {'pk': change_request.pk}
         ))
 
@@ -32,8 +32,8 @@ class ChangeConflict(Exception):
             message = _('%(object)s no longer exists.') % {'object': object_repr}
         else:
             message = _(
-                '%(object)s was changed after this request was submitted (fields: %(fields)s). '
-                'Approving would overwrite those newer edits.'
+                '%(object)s was changed after this request was submitted (fields: %(fields)s). Approving the '
+                'request would overwrite the newer values.'
             ) % {'object': object_repr, 'fields': ', '.join(self.fields)}
         super().__init__(message)
 
@@ -59,7 +59,7 @@ class ChangeApprovalRequired(Exception):
     def __init__(self, change_request, locked=False):
         self.change_request = change_request
         self.locked = locked
-        super().__init__('A change approval decision is required before this delete can proceed.')
+        super().__init__('This object cannot be deleted until the change request is decided.')
 
 
 class AlreadyDecided(Exception):
@@ -81,6 +81,6 @@ class CreatedObjectInUse(Exception):
         if len(self.dependents) > 5:
             names = _('%(names)s and %(count)d more') % {'names': names, 'count': len(self.dependents) - 5}
         super().__init__(_(
-            "%(object)s can't be removed because these use it or belong to it: %(names)s. "
-            'Decide, move or remove those first, or decide them together.'
+            '%(object)s cannot be deleted because other objects use it or belong to it: %(names)s. Decide, '
+            'move or delete those objects first, or decide all of them together.'
         ) % {'object': object_repr, 'names': names})

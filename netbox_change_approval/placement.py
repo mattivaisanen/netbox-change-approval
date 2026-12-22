@@ -173,7 +173,7 @@ def rack_previews(change_request):
         rack = Rack.objects.filter(pk=rack_id).first() if rack_id else None
         if rack is None or position in (None, ''):
             return []
-        caption = 'Goes here' if change_request.action == ActionChoices.CREATE else 'Removed from here'
+        caption = 'New position' if change_request.action == ActionChoices.CREATE else 'Current position (removed)'
         return [(rack, face, caption)]
 
     if not ({'rack_id', 'position', 'face'} & set(diff)) or device is None:
@@ -187,10 +187,10 @@ def rack_previews(change_request):
     new_rack_id = requested('rack_id', device.rack_id)
     new_face = requested('face', device.face) or 'front'
     if device.rack_id and device.position is not None:
-        caption = 'Now' if new_rack_id != device.rack_id else 'Now and requested'
+        caption = 'Current position' if new_rack_id != device.rack_id else 'Current and requested position'
         previews.append((device.rack, device.face or 'front', caption))
     if new_rack_id and new_rack_id != device.rack_id and requested('position', device.position) not in (None, ''):
         rack = Rack.objects.filter(pk=new_rack_id).first()
         if rack is not None:
-            previews.append((rack, new_face, 'Requested'))
+            previews.append((rack, new_face, 'Requested position'))
     return previews

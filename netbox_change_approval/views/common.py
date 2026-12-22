@@ -67,10 +67,10 @@ def _close_all(request, targets, method, *args):
             for change_request in removal_order(targets):
                 getattr(change_request, method)(request.user, *args)
     except AlreadyDecided as e:
-        messages.warning(request, _('Nothing changed: %(error)s') % {'error': e})
+        messages.warning(request, _('No changes were made: %(error)s') % {'error': e})
         return False
     except CreatedObjectInUse as e:
-        messages.error(request, _('Nothing changed: %(error)s') % {'error': e})
+        messages.error(request, _('No changes were made: %(error)s') % {'error': e})
         return False
     return True
 
@@ -144,12 +144,13 @@ class _ChangeRequestDecisionView(_PopupRedirectMixin, ConditionalLoginRequiredMi
         """Already decided or withdrawn (perhaps by someone else a moment
         ago): say so instead of a bare 404."""
         if self.change_request.status != StatusChoices.PENDING:
-            messages.warning(request, _('Request #%(pk)s is already %(status)s; nothing changed.') % {
+            messages.warning(request, _('Request #%(pk)s is already %(status)s. No changes were made.') % {
                 'pk': self.change_request.pk, 'status': self.change_request.get_status_display().lower(),
             })
             return redirect(self.change_request.get_absolute_url())
         if background.is_busy(self.change_request):
-            messages.info(request, _('This request is being decided in the background. Wait for it to finish.'))
+            messages.info(request, _('A background job is processing the decision for this request. Wait '
+                                     'until it is finished.'))
             return redirect(self.change_request.get_absolute_url())
         return None
 
@@ -162,9 +163,11 @@ class _ChangeRequestDecisionView(_PopupRedirectMixin, ConditionalLoginRequiredMi
             messages.info(request, str(e))
         else:
             text = (
-                _('Approving %(count)d changes in the background. This page updates when it is done.')
+                _('Changes being approved in the background: %(count)d. This page is updated when the job is '
+                  'finished.')
                 if decision == background.APPROVE else
-                _('Rejecting %(count)d changes in the background. This page updates when it is done.')
+                _('Changes being rejected in the background: %(count)d. This page is updated when the job is '
+                  'finished.')
             )
             messages.info(request, text % {'count': len(targets)})
         return redirect(self.change_request.get_absolute_url())
@@ -173,9 +176,9 @@ class _ChangeRequestDecisionView(_PopupRedirectMixin, ConditionalLoginRequiredMi
         if (closed := self._not_open(request)) is not None:
             return closed
         if self.change_request.submitted_by_id == request.user.pk:
-            messages.error(request, _('You cannot decide your own request. Another approver has to.'))
+            messages.error(request, _('You cannot decide your own request. Another approver must decide it.'))
             return redirect(self.change_request.get_absolute_url())
         if not _can_decide(request.user, self.change_request):
-            messages.error(request, _("You are not a member of this request's approver group."))
+            messages.error(request, _('You are not a member of the approver group of this request.'))
             return redirect(self.change_request.get_absolute_url())
         return None

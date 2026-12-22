@@ -105,7 +105,7 @@ class WidgetDecidesInPlaceTests(_Base):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers.get('X-NBCA-Done'), '1')
         self.assertContains(response, 'django-messages')
-        self.assertContains(response, 'Approved')
+        self.assertContains(response, 'approved')
         self.assertEqual(ChangeRequest.objects.get(pk=self.change_request.pk).status, StatusChoices.APPLIED)
 
     def test_reject_answers_with_message(self):
@@ -113,7 +113,7 @@ class WidgetDecidesInPlaceTests(_Base):
             self._url('reject'), {'confirm': True, 'comment': 'No', 'return_url': '/'}, **self.INPLACE,
         )
         self.assertEqual(response.headers.get('X-NBCA-Done'), '1')
-        self.assertContains(response, 'Rejected')
+        self.assertContains(response, 'rejected')
 
     def test_missing_comment_shows_dialog_again(self):
         response = self.client.post(self._url('sendback'), {'confirm': True, 'return_url': '/'}, **self.INPLACE)

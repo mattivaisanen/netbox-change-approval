@@ -188,7 +188,7 @@ def gate_plain_save(sender, instance, raw=False, update_fields=None, **kwargs):
             collector.locked.append(exc.change_request)
         elif request is not None:
             messages.warning(
-                request, _('%(object)s: not changed. %(reason)s') % {'object': instance, 'reason': exc},
+                request, _('%(object)s was not changed. %(reason)s') % {'object': instance, 'reason': exc},
                 fail_silently=True,
             )
         return
@@ -206,7 +206,7 @@ def gate_plain_save(sender, instance, raw=False, update_fields=None, **kwargs):
     elif request is not None:
         messages.success(
             request,
-            _('%(object)s: change submitted for approval (request #%(pk)s). Approval sent to: %(approvers)s.') % {
+            _('%(object)s: the change was submitted for approval (request #%(pk)s). Approvers: %(approvers)s.') % {
                 'object': old, 'pk': change_request.pk, 'approvers': change_request.approver_names,
             },
             fail_silently=True,

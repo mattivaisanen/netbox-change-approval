@@ -55,13 +55,13 @@ def _rows():
         'notifications': Notification.objects.filter(**ours),
         'bookmarks': Bookmark.objects.filter(**ours),
         'subscriptions': Subscription.objects.filter(**ours),
-        'changelog entries': ObjectChange.objects.filter(
+        'change log entries': ObjectChange.objects.filter(
             Q(changed_object_type__app_label=APP_LABEL) | Q(related_object_type__app_label=APP_LABEL)
         ),
         'journal entries': JournalEntry.objects.filter(assigned_object_type__app_label=APP_LABEL),
         'tag assignments': TaggedItem.objects.filter(content_type__app_label=APP_LABEL),
         'image attachments': ImageAttachment.objects.filter(**ours),
-        'saved table configs': TableConfig.objects.filter(**ours),
+        'saved table configurations': TableConfig.objects.filter(**ours),
         'search index entries': CachedValue.objects.filter(**ours),
         # Queued ones are cancelled separately (_queued_jobs).
         'finished background jobs': Job.objects.filter(**ours).exclude(
@@ -135,10 +135,10 @@ def _only_ours(obj):
 
 class Command(BaseCommand):
     help = (
-        "Delete NetBox rows that point at this plugin's objects (notifications, bookmarks, subscriptions, "
-        'changelog and journal entries, tag assignments), take its object types off custom fields, tags, '
-        'event rules, permissions and the like, and remove the Pending Approvals dashboard widget, so NetBox '
-        'keeps working after the plugin is removed.'
+        "Delete the NetBox records that refer to this plugin's objects, such as notifications, bookmarks, "
+        "subscriptions, change log entries, journal entries and tag assignments. Also remove its object "
+        "types from custom fields, tags, event rules and permissions, and remove the Pending Approvals "
+        "dashboard widget. Run this command before you uninstall the plugin."
     )
 
     def add_arguments(self, parser):
@@ -164,19 +164,20 @@ class Command(BaseCommand):
             deleted = [str(o) for o in objects if _only_ours(o)]
             kept = [str(o) for o in objects if not _only_ours(o)]
             if kept:
-                self.stdout.write(f'{label} to take change approval object types off: {", ".join(kept)}')
+                self.stdout.write(f"{label} to remove change approval object types from: {', '.join(kept)}")
             if deleted:
-                self.stdout.write(f'{label} only for change approval objects, to delete: {", ".join(deleted)}')
+                self.stdout.write(f"{label} used only for change approval objects, to delete: "
+                                  f"{', '.join(deleted)}")
         object_fields = _object_fields()
         if object_fields:
             self.stdout.write(
-                f'custom fields pointing at change approval objects, to delete: '
-                f'{", ".join(str(f) for f in object_fields)}'
+                "custom fields that refer to change approval objects, to delete: "
+                f"{', '.join((str(f) for f in object_fields))}"
             )
         event_rules = _event_rules_with_our_events()
         if event_rules:
             self.stdout.write(
-                f'event rules to take change approval events off: {", ".join(str(r) for r in event_rules)}'
+                f"event rules to remove change approval events from: {', '.join((str(r) for r in event_rules))}"
             )
         jobs = _queued_jobs()
         if jobs:
@@ -184,15 +185,15 @@ class Command(BaseCommand):
         self.stdout.write(f'{len(dashboards)} dashboards with the Pending Approvals widget')
         if pending:
             self.stdout.write(self.style.WARNING(
-                f'{pending} change requests are still pending. Approve or reject them first: '
-                'once the plugin is gone, pending edits and deletes are lost and pending new '
-                'objects stay as normal objects.'
+                f'{pending} change requests are still pending. Approve or reject them first. When the plugin '
+                'is removed, pending edits and deletions are lost, and pending new objects stay in NetBox as '
+                'normal objects.'
             ))
 
         if dry_run:
             return
         if interactive and input('Remove these? [y/N] ').strip().lower() not in ('y', 'yes'):
-            self.stdout.write('Nothing removed.')
+            self.stdout.write('Nothing was removed.')
             return
 
         with transaction.atomic():
@@ -222,5 +223,5 @@ class Command(BaseCommand):
         for job in jobs:
             job.delete()  # also takes it off the worker's queue; not undone by a rollback, so last
         self.stdout.write(self.style.SUCCESS(
-            'Done. You can now take netbox_change_approval out of PLUGINS and restart NetBox.'
+            'Done. You can now remove netbox_change_approval from PLUGINS and restart NetBox.'
         ))

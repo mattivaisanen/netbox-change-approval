@@ -34,5 +34,5 @@ def from_request(request, instance=None):
 
 
 def required_message():
-    return _('This change needs approval and the approval rule asks for a reason: '
-             'fill in the changelog message (for example a ticket number).')
+    return _('This change needs approval, and the approval rule requires a reason. Enter the reason in the '
+             'changelog message, for example a ticket number.')

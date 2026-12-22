@@ -27,7 +27,8 @@ def _stylesheet():
         with open(path, encoding='utf-8') as file:
             return file.read()
     except (OSError, NotImplementedError):  # missing, or static files kept on another server
-        logger.warning("NetBox's stylesheet can't be read: rack elevations mark pending devices without colors")
+        logger.warning('The stylesheet of NetBox cannot be read, so pending devices are marked without '
+                       'colors in rack elevations')
         return ''
 
 

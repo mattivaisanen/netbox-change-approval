@@ -77,7 +77,7 @@ class InboxTests(TestCase):
         self.client.force_login(self.alice)
         response = self.client.get(reverse('plugins:netbox_change_approval:changerequest_inbox'))
 
-        self.assertContains(response, 'Waiting on Others')
+        self.assertContains(response, 'Waiting for Others')
         self.assertContains(response, 'Update 2 objects')
         self.assertContains(response, 'bulk text')  # quick-view diff, rendered collapsed
         self.assertContains(response, 'Approved')
@@ -105,7 +105,7 @@ class InboxTests(TestCase):
         self.client.force_login(self.alice)
         page = self.client.get(reverse('plugins:netbox_change_approval:changerequest_inbox'))
         self.assertRegex(page.content.decode(), r'nbca-inbox-count btn-outline-secondary"\s+title="Field work only">1<')
-        self.assertNotContains(page, 'Nothing waiting on you.')
+        self.assertNotContains(page, 'No requests are waiting for you.')
 
     def test_approvals_make_the_count_red(self):
         self._update('single', 'one')

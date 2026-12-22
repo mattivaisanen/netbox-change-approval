@@ -70,6 +70,6 @@ def render(text, context):
             return _environment().from_string(clean(text)).render(**context).strip()
         except TemplateError:
             logging.getLogger('netbox_change_approval.notifications').exception(
-                'Webhook message template failed; using the default',
+                'The webhook message template failed. The default template is used',
             )
     return _environment().from_string(DEFAULT).render(**context).strip()

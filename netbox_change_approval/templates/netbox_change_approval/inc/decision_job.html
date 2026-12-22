@@ -6,13 +6,13 @@
     <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
     {% with count=decision_job.data.count|default:1 %}
       {% if decision_job.data.decision == 'reject' %}
-        {% blocktrans %}Rejecting {{ count }} change(s) in the background.{% endblocktrans %}
+        {% blocktrans %}Changes being rejected in the background: {{ count }}.{% endblocktrans %}
       {% else %}
-        {% blocktrans %}Approving {{ count }} change(s) in the background.{% endblocktrans %}
+        {% blocktrans %}Changes being approved in the background: {{ count }}.{% endblocktrans %}
       {% endif %}
     {% endwith %}
-    {% if decision_job.status == 'running' %}{% trans "Running." %}{% else %}{% trans "Waiting for the background worker." %}{% endif %}
-    {% trans "This page reloads when it is done." %}
+    {% if decision_job.status == 'running' %}{% trans "In progress." %}{% else %}{% trans "Waiting for the background worker." %}{% endif %}
+    {% trans "This page is updated when the job is finished." %}
   </div>
   <a href="{{ decision_job.get_absolute_url }}" class="btn btn-sm btn-outline-secondary">{% blocktrans with pk=decision_job.pk %}Job #{{ pk }}{% endblocktrans %}</a>
 </div>
@@ -25,7 +25,7 @@
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
     <div>
       <i class="mdi mdi-alert"></i>
-      {% if decision_job.data.decision == 'reject' %}{% trans "The background rejection did not go through. Nothing in this request was changed." %}{% else %}{% trans "The background approval did not go through. Nothing in this request was changed." %}{% endif %}
+      {% if decision_job.data.decision == 'reject' %}{% trans "The background rejection failed. No changes were made to this request." %}{% else %}{% trans "The background approval failed. No changes were made to this request." %}{% endif %}
     </div>
     <a href="{{ decision_job.get_absolute_url }}" class="btn btn-sm btn-outline-secondary">{% blocktrans with pk=decision_job.pk %}Job #{{ pk }}{% endblocktrans %}</a>
   </div>

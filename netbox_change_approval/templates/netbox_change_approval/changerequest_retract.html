@@ -10,17 +10,17 @@
           {{ field }}
         {% endfor %}
         <div class="card border-secondary">
-          <h2 class="card-header">{% trans "Retract Change Request" %} #{{ object.pk }}?</h2>
+          <h2 class="card-header">{% trans "Withdraw Change Request" %} #{{ object.pk }}?</h2>
           <div class="card-body">
             {% include 'netbox_change_approval/inc/confirm/retract.html' %}
           </div>
           <div class="card-footer text-end">
             <a href="{{ return_url }}" class="btn btn-outline-secondary">{% trans "Cancel" %}</a>
             <button type="submit" name="then" value="discard" class="btn btn-outline-danger">
-              <i class="mdi mdi-delete-outline"></i> {% trans "Retract and Discard" %}
+              <i class="mdi mdi-delete-outline"></i> {% trans "Withdraw and Discard" %}
             </button>
             <button type="submit" name="then" value="edit" class="btn btn-primary">
-              <i class="mdi mdi-pencil"></i> {% trans "Retract and Edit" %}
+              <i class="mdi mdi-pencil"></i> {% trans "Withdraw and Edit" %}
             </button>
           </div>
         </div>

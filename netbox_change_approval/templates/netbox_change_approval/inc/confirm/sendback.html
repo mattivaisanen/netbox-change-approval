@@ -2,12 +2,12 @@
 {# Children sit in a vstack with mb-0: even 1rem gaps and no extra space before the footer, like NetBox's own dialogs. #}
 <div class="vstack gap-3">
   <p class="mb-0">
-    {% trans "Nothing is applied. The submitter gets it back to revise and resubmit:" %}
+    {% trans "No changes are applied. The submitter can revise and resubmit the request:" %}
     <strong>{{ object.get_action_display }} {{ object.object_repr }}</strong>
   </p>
   {% if object.action == 'create' %}
   <p class="mb-0 text-muted small">
-    {% trans "The new object is removed until the submitter resubmits it." %}
+    {% trans "The new object is removed until the submitter submits the request again." %}
   </p>
   {% endif %}
   {% if batch_count > 1 %}

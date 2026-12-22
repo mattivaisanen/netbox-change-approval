@@ -37,17 +37,17 @@ Two ways, both on **Operations → Event Rules → Add**, object type
   | Change request needs your approval | the approver group (new or resubmitted request) |
   | New comment on change request | the submitter and the approver group, except the author |
   | Change request approved | the submitter |
-  | Change request approved, needs more approvers | the submitter |
+  | Change request approved, more approvals needed | the submitter |
   | Change request rejected | the submitter |
   | Change request sent back to you | the submitter |
   | Change request expired | the submitter |
-  | Change request retracted | the approver group, when the submitter takes back a waiting request (also "retract and edit") |
+  | Change request withdrawn | the approver group, when the submitter takes back a waiting request (also "withdraw and edit") |
 
 - **NetBox's "Object created" / "Object updated":** fire on every change to
   a request. Their data is the change request itself, with `recipients`
   worked out from its status (the approver group while it waits, the
   submitter once it's decided, the approver group again if the submitter
-  retracts it). A new comment fires "Object updated" too, with `recipients`
+  withdraws it). A new comment fires "Object updated" too, with `recipients`
   being the submitter and the approver group (except the author) and the
   comment in `last_comment`. Use these if you already have such a rule; they
   carry no ready message text.

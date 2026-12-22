@@ -64,7 +64,7 @@ class DefaultRuleTests(TestCase):
         self.default.save()
         response = self._edit('')
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'asks for a reason')
+        self.assertContains(response, 'requires a reason')
         self.assertFalse(ChangeRequest.objects.exists())
 
     def test_matching_rule_wins_over_default(self):
@@ -119,5 +119,5 @@ class DefaultRuleTests(TestCase):
         response = self.client.get(self._url('list'))
         self.assertContains(response, 'Default rule')
         response = self.client.get(self.default.get_absolute_url())
-        self.assertContains(response, 'Every change no other rule matches')
+        self.assertContains(response, 'All changes that match no other rule')
         self.assertNotContains(response, self._url('delete', pk=self.default.pk))

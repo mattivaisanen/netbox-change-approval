@@ -20,7 +20,7 @@
         </tr>
         <tr>
           <th scope="row">{% trans "Applies to" %}</th>
-          <td>{% trans "Every change no other rule matches" %}</td>
+          <td>{% trans "All changes that match no other rule" %}</td>
         </tr>
         {% else %}
         <tr>
@@ -54,7 +54,7 @@
           <td>
             {% if object.approver_group %}{{ object.approver_group|linkify }}
             {% elif default_group %}{{ default_group|linkify }} <span class="text-muted">({% if object.is_default %}{% trans "configuration.py" %}{% else %}{% trans "from Default rule" %}{% endif %})</span>
-            {% else %}<span class="text-warning">{% trans "None: only superusers can decide these changes" %}</span>{% endif %}
+            {% else %}<span class="text-warning">{% trans "None. Only superusers can decide these changes" %}</span>{% endif %}
           </td>
         </tr>
         <tr>
@@ -90,7 +90,7 @@
     <div class="card">
       <h2 class="card-header">{% trans "How Rules Work" %}</h2>
       <div class="card-body">
-        {% blocktrans trimmed %}Rules are checked in priority order (lowest first). The first enabled rule that matches decides what happens. The Default rule always comes last: it decides every change no other rule matches, and "Needs approval" rules that leave the approver group or expiry blank use its values.{% endblocktrans %}
+        {% blocktrans trimmed %}Rules are checked in order of priority, from the lowest number to the highest. The first enabled rule that matches is used. The Default rule is always checked last and applies to all changes that match no other rule. "Needs approval" rules without an approver group or expiry use the values of the Default rule.{% endblocktrans %}
       </div>
     </div>
     {% plugin_right_page object %}

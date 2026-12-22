@@ -39,7 +39,7 @@ class ApprovalGateValidator(CustomValidator):
                 del instance._nbca_auto_applied
                 messages.info(
                     request,
-                    _('Auto-approved by rule %(rule)s (request #%(pk)s).') % {
+                    _('Approved automatically by the rule %(rule)s (request #%(pk)s).') % {
                         'rule': auto_applied.approving_rule, 'pk': auto_applied.pk,
                     },
                     fail_silently=True,
@@ -67,11 +67,11 @@ class ApprovalGateValidator(CustomValidator):
         if request is not None:
             messages.success(
                 request,
-                _('Change submitted for approval. Approval sent to: %(approvers)s.')
+                _('The change was submitted for approval. Approvers: %(approvers)s.')
                 % {'approvers': change_request.approver_names},
                 fail_silently=True,
             )
-        self.fail(_('Submitted for approval as request #%(pk)s.') % {'pk': change_request.pk})
+        self.fail(_('The change was submitted for approval as request #%(pk)s.') % {'pk': change_request.pk})
 
     @staticmethod
     def _defer(instance, collector, exc):
@@ -102,7 +102,6 @@ def refusal_message(exc):
     if exc.locked:
         return str(ObjectLocked(exc.change_request))
     return _(
-        'This change needs approval. Bulk API requests are all-or-nothing, so it '
-        'was not submitted: send it on its own (to this object\'s own URL) to '
-        'submit it for approval.'
+        'This change needs approval, but bulk API requests cannot be submitted for approval. Send the change '
+        'separately, to the URL of this object.'
     )

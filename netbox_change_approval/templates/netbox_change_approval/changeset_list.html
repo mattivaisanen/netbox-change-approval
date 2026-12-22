@@ -4,7 +4,7 @@
 {% block title %}{% trans "Change Sets" %}{% endblock %}
 
 {% block subtitle %}
-  <div class="text-secondary">{% trans "Collect several changes (a device, its cables, IPs, a VM, ...) and send them for approval as one." %}</div>
+  <div class="text-secondary">{% trans "Collect several changes, for example a device with its cables and IP addresses, and submit them for approval together." %}</div>
 {% endblock %}
 
 {% block content %}
@@ -16,7 +16,7 @@
       <div class="card-body">
         <div class="mb-2">{{ form.name.label_tag }} {{ form.name }}</div>
         <div class="mb-2">{{ form.ticket.label_tag }} {{ form.ticket }}</div>
-        <div class="text-muted small">{% trans "Until you submit it, changes you make go into it and wait there; approvers don't see them yet." %}</div>
+        <div class="text-muted small">{% trans "Your changes are saved in the change set until you submit it. Approvers cannot see them before that." %}</div>
       </div>
       <div class="card-footer text-end">
         <button type="submit" class="btn btn-primary"><i class="mdi mdi-play"></i> {% trans "Start" %}</button>
@@ -38,7 +38,7 @@
         {% endfor %}
       </table>
       {% else %}
-      <div class="card-body text-muted">{% trans "None yet." %}</div>
+      <div class="card-body text-muted">{% trans "No change sets yet." %}</div>
       {% endif %}
     </div>
   </div>

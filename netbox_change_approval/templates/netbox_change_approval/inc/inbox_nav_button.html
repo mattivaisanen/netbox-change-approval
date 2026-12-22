@@ -5,7 +5,7 @@
   {% if change_set_button %}
     {% if active_change_set %}
     <a href="{{ active_change_set.get_absolute_url }}" class="btn btn-outline-primary active px-2 nbca-cs-button"
-       title="{% blocktrans with name=active_change_set.name %}Working in change set: {{ name }}{% endblocktrans %}"
+       title="{% blocktrans with name=active_change_set.name %}Active change set: {{ name }}{% endblocktrans %}"
        aria-label="{% trans 'Open the active change set' %}"><i class="mdi mdi-package-variant-closed m-0 nbca-cs-active"></i></a>
     {% else %}
     <a href="{% url 'plugins:netbox_change_approval:changeset_list' %}" class="btn btn-outline-secondary px-2 nbca-cs-button-idle"
@@ -14,12 +14,12 @@
   {% endif %}
   <a href="{% url 'plugins:netbox_change_approval:changerequest_inbox' %}"
      class="btn {% if approval_count %}btn-outline-primary{% else %}btn-outline-secondary{% endif %} flex-grow-1{% if active %} active{% endif %}"
-     title="{% trans 'Change requests waiting on you' %}">
+     title="{% trans 'Change requests waiting for you' %}">
     <i class="mdi mdi-inbox{% if count %}-full{% endif %}-outline me-1"></i>{% trans "Approval Inbox" %}
   </a>
   {% if count %}
   <a href="{% url 'plugins:netbox_change_approval:changerequest_inbox' %}"
      class="btn px-0 nbca-inbox-count {% if approval_count %}btn-outline-primary nbca-inbox-count-urgent{% else %}btn-outline-secondary{% endif %}"
-     title="{% if approval_count %}{% trans 'Change requests waiting on you' %}{% else %}{% trans 'Field work only' %}{% endif %}">{{ count }}</a>
+     title="{% if approval_count %}{% trans 'Change requests waiting for you' %}{% else %}{% trans 'Field work only' %}{% endif %}">{{ count }}</a>
   {% endif %}
 </div>

@@ -393,7 +393,7 @@ class ReviewPanelTests(_Base):
         self._approve(self.alice, change_request)
         self.client.force_login(self.bob)
         html = self.client.get(change_request.get_absolute_url()).content.decode()
-        self.assertIn('Policy Rules', html)
+        self.assertIn('Approval Rules', html)
         self.assertIn('Two approvers for vendors', html)
         self.assertIn('1/2', html)
         self.assertIn('Add a Review', html)

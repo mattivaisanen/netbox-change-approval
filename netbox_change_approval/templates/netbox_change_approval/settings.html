@@ -5,7 +5,7 @@
 {% block title %}{% trans "Change Approval Settings" %}{% endblock %}
 
 {% block subtitle %}
-  <div class="text-secondary">{% trans "configuration.py sets each value. A value saved here overrides it until you switch back. Changes apply at once, without a restart." %}</div>
+  <div class="text-secondary">{% trans 'The default values come from configuration.py. A value that you save here is used instead, until you click "Use configuration.py". Changes take effect immediately, without a restart.' %}</div>
 {% endblock %}
 
 {% block content %}
@@ -25,7 +25,7 @@
                 {% if row.saved %}
                   {% if row.saved.updated_by_label %}{% blocktrans with who=row.saved.updated_by_label when=row.saved.updated|date:"SHORT_DATETIME_FORMAT" %}by {{ who }}, {{ when }}{% endblocktrans %}{% else %}{{ row.saved.updated|date:"SHORT_DATETIME_FORMAT" }}{% endif %}.
                 {% endif %}
-                {% blocktrans with value=row.config_display %}configuration.py says: {{ value }}.{% endblocktrans %}
+                {% blocktrans with value=row.config_display %}Value in configuration.py: {{ value }}.{% endblocktrans %}
                 <button type="submit" name="reset" value="{{ row.field.name }}" formnovalidate class="btn btn-sm btn-outline-secondary">
                   {% trans "Use configuration.py" %}
                 </button>
@@ -35,7 +35,7 @@
                 <span class="badge text-bg-light">{% trans "Default" %}</span>
               {% endif %}
               {% if row.missing_group %}
-                <span class="text-warning">{% blocktrans with name=row.missing_group %}No group named "{{ name }}" exists, so only superusers can decide these changes.{% endblocktrans %}</span>
+                <span class="text-warning">{% blocktrans with name=row.missing_group %}The group "{{ name }}" does not exist, so only superusers can decide these changes.{% endblocktrans %}</span>
               {% endif %}
             </div>
           </div>
@@ -49,17 +49,17 @@
   </div>
   <div class="col-12 col-lg-4">
     <div class="card">
-      <h2 class="card-header">{% trans "Models Left Alone (exempt_models)" %}</h2>
+      <h2 class="card-header">{% trans "Models That Never Need Approval (exempt_models)" %}</h2>
       <div class="card-body">
         {% if exempt_models %}
         <ul class="mb-3">
           {% for label in exempt_models %}<li><code>{{ label }}</code></li>{% endfor %}
         </ul>
         {% else %}
-        <p class="text-secondary">{% trans "None. Every NetBox model is gated." %}</p>
+        <p class="text-secondary">{% trans "None. Changes to every NetBox model can require approval." %}</p>
         {% endif %}
         <p class="small text-secondary mb-0">
-          {% trans "This is the emergency off switch, so only configuration.py sets it and it needs a restart. It has to work even when this plugin or its database table is what's broken. For day-to-day exceptions, use a \"Skip approval\" Approval Rule." %}
+          {% trans "Use this setting only in an emergency, for example if the plugin or its database table does not work. It can only be set in configuration.py and requires a restart. For normal exceptions, use an approval rule with the outcome \"Skip approval\"." %}
         </p>
       </div>
     </div>

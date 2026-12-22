@@ -131,7 +131,7 @@ class StatusChoices(models.TextChoices):
     # Distinct from REJECTED on purpose: different actor, different meaning in
     # the audit trail — the submitter changed their own mind vs. an approver
     # declining it. See ChangeRequest.retract().
-    RETRACTED = 'retracted', _('Retracted')
+    RETRACTED = 'retracted', _('Withdrawn')
     # An approver asked the submitter to fix something. Nothing is applied;
     # the submitter revises and resubmits (same request, revision + 1) or
     # discards it (RETRACTED). See ChangeRequest.send_back() and revision.py.
@@ -177,7 +177,8 @@ class BaseMatchRule(NetBoxModel):
     """
     priority = models.PositiveIntegerField(
         default=100,
-        help_text=_('Rules are evaluated in ascending order; the first match wins.'),
+        help_text=_('Rules are checked from the lowest number to the highest. The first rule that matches is '
+                    'used.'),
     )
     content_type = models.ForeignKey(
         to='core.ObjectType', db_constraint=False,
@@ -185,16 +186,16 @@ class BaseMatchRule(NetBoxModel):
         null=True,
         blank=True,
         verbose_name=_('object type'),
-        help_text=_('Leave blank to match any object type.'),
+        help_text=_('Leave blank to match all object types.'),
     )
     constraint = models.JSONField(
         blank=True,
         null=True,
         encoder=DjangoJSONEncoder,
         help_text=_(
-            "Django ORM-style filter dict, or a list of such dicts (OR'd together) — "
-            "the same format used by NetBox's own object permission constraints, e.g. "
-            '{"tenant__slug": "acme"}. Leave blank to match unconditionally.'
+            'A filter in the same format as the constraints of NetBox permissions, for example '
+            '{"tenant__slug": "acme"}. If you enter a list of filters, an object must match at least one of '
+            'them. Leave blank to match all objects.'
         ),
     )
     enabled = models.BooleanField(default=True)
@@ -252,23 +253,24 @@ class ApprovalRule(BaseMatchRule):
         related_name='+',
         null=True,
         blank=True,
-        help_text=_('Only for "Needs approval". Leave blank to use the Default rule\'s approver group.'),
+        help_text=_('Used only with "Needs approval". Leave blank to use the approver group of the Default '
+                    'rule.'),
     )
     required_approvals = models.PositiveSmallIntegerField(
         default=1,
         validators=[MinValueValidator(1), MaxValueValidator(10)],
         verbose_name=_('approvals needed'),
         help_text=_(
-            'Only for "Needs approval". How many different people from the approver group must '
-            'approve before the change is applied.'
+            'Used only with "Needs approval". The number of different approvers who must approve a change '
+            'before it is applied.'
         ),
     )
     require_reason = models.BooleanField(
         default=False,
         verbose_name=_('reason required'),
         help_text=_(
-            'Only for "Needs approval". Refuse the change until the changelog message (the reason, '
-            'e.g. a ticket number) is filled in.'
+            'Used only with "Needs approval". Users must enter a changelog message with the reason for the '
+            'change, for example a ticket number.'
         ),
     )
     expire_after_days = models.PositiveSmallIntegerField(
@@ -276,8 +278,9 @@ class ApprovalRule(BaseMatchRule):
         blank=True,
         verbose_name=_('expire after (days)'),
         help_text=_(
-            'Only for "Needs approval". A request nobody decides within this many days expires '
-            'and the object is unlocked. Leave blank to use the Default rule\'s expiry; 0 means never.'
+            'Used only with "Needs approval". A request that is not decided within this number of days '
+            'expires, and the object can be changed again. Leave blank to use the expiry of the Default '
+            'rule. Enter 0 for no expiry.'
         ),
     )
 
@@ -477,7 +480,7 @@ class ChangeRequest(KeepsUserNames, NetBoxModel):
     sent_back_by_label = UserLabel()
     sent_back_comment = models.TextField(
         blank=True,
-        help_text=_('What the approver asked to change the last time this was sent back.'),
+        help_text=_('The changes that the approver asked for when the request was last sent back.'),
     )
     previous_diff = models.JSONField(
         null=True, blank=True, editable=False,
@@ -498,7 +501,7 @@ class ChangeRequest(KeepsUserNames, NetBoxModel):
     scheduled_for = models.DateTimeField(
         null=True,
         blank=True,
-        help_text=_('Fully approved; applied automatically at this time.'),
+        help_text=_('The request is approved. The change is applied automatically at this time.'),
     )
     scheduled_by = models.ForeignKey(
         to=settings.AUTH_USER_MODEL, db_constraint=False,
@@ -525,7 +528,7 @@ class ChangeRequest(KeepsUserNames, NetBoxModel):
     expires_at = models.DateTimeField(
         null=True,
         blank=True,
-        help_text=_('A pending request still undecided at this time expires. Empty: never.'),
+        help_text=_('A request that is still pending at this time expires. Leave blank for no expiry.'),
     )
 
     class Meta:
@@ -966,7 +969,7 @@ class ChangeRequest(KeepsUserNames, NetBoxModel):
             self.decided_by = None
             self.decided_by_name = ''
             self.decided_at = timezone.now()
-            self.decision_comment = str(_('Expired: not decided in time.'))
+            self.decision_comment = str(_('The request expired because it was not decided in time.'))
             self.seen_by_submitter = False
             self.save()
             self._discard_held_uploads()
@@ -1079,11 +1082,12 @@ class ApproverAbsence(models.Model):
         to=settings.AUTH_USER_MODEL, db_constraint=False,
         on_delete=models.CASCADE,
         related_name='+',
-        verbose_name=_('stand-in'),
+        verbose_name=_('delegate'),
     )
     starts = models.DateField(verbose_name=_('from'))
     ends = models.DateField(
-        null=True, blank=True, verbose_name=_('until'), help_text=_('Last day away. Empty: until cleared.')
+        null=True, blank=True, verbose_name=_('until'),
+        help_text=_('The last day away. Leave blank if it is not known yet.')
     )
     note = models.CharField(max_length=200, blank=True)
 
@@ -1092,7 +1096,7 @@ class ApproverAbsence(models.Model):
         verbose_name_plural = _('approver absences')
 
     def __str__(self):
-        return f'{self.user} away, {self.stand_in} stands in'
+        return f'{self.user} away, delegate: {self.stand_in}'
 
     def is_active(self, today=None):
         today = today or timezone.localdate()

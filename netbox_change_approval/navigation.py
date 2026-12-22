@@ -47,7 +47,7 @@ menu = PluginMenu(
             ),
             PluginMenuItem(
                 link='plugins:netbox_change_approval:away',
-                link_text=_('Away / Stand-in'),
+                link_text=_('Out of Office'),
                 permissions=['netbox_change_approval.is_approver_changerequest'],
             ),
             PluginMenuItem(

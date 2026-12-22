@@ -140,8 +140,8 @@ def pick_without_repeat(request, key, options):
 class ApprovalsWidget(DashboardWidget):
     default_title = _('Pending Approvals')
     description = _(
-        'Change requests routed to you for approval, and your own requests sent back to you, '
-        'rejected or expired, with quick links to act on each one.'
+        'Shows change requests that need your approval, and your own requests that were sent back, rejected '
+        'or expired. You can decide them in the widget.'
     )
     template_name = 'netbox_change_approval/dashboard_widget.html'
     width = 12

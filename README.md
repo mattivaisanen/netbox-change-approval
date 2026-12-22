@@ -23,7 +23,7 @@ merge.
 - **Inbox and dashboard widget** show what is waiting for you.
 - **Change sets** collect many changes and send them as one request.
 - **Scheduled changes** apply at a time the approver picks.
-- **Stand-ins** decide for approvers who are away.
+- **Delegates** decide for approvers who are away.
 - **Field work** turns approved changes into a printable task list.
 - **Notifications** in NetBox, and by e-mail, Teams or webhook.
 - **REST API** (read-only) for dashboards and reports.

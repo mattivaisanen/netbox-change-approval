@@ -2,7 +2,7 @@
 {# Children sit in a vstack with mb-0: even 1rem gaps and no extra space before the footer, like NetBox's own dialogs. #}
 <div class="vstack gap-3">
   <p class="mb-0">
-    {% trans "This will apply:" %}
+    {% trans "These changes will be applied:" %}
     <strong>{{ object.get_action_display }} {{ object.object_repr }}</strong>
   </p>
   {% if form.apply_at %}
@@ -14,7 +14,7 @@
   {% endif %}
   {% if batch_count > 1 %}
   <p class="mb-0 text-warning">
-    {% blocktrans %}This request is part of a batch of {{ batch_count }} pending changes — approving will apply all of them.{% endblocktrans %}
+    {% blocktrans %}This request is part of a batch of {{ batch_count }} pending changes. If you approve it, all of them are applied.{% endblocktrans %}
   </p>
   {% endif %}
 </div>

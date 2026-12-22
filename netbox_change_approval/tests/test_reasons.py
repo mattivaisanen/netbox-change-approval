@@ -42,7 +42,7 @@ class ReasonTests(TestCase):
         )
         response = self._edit('')
         self.assertEqual(response.status_code, 200)  # form shown again with the error
-        self.assertContains(response, 'asks for a reason')
+        self.assertContains(response, 'requires a reason')
         self.assertFalse(ChangeRequest.objects.exists())
         self._edit('CHG-43')
         self.assertEqual(ChangeRequest.objects.get().reason, 'CHG-43')

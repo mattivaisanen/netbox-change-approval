@@ -19,10 +19,10 @@
     {% if is_active %}
       <button type="submit" name="action" value="leave" class="btn btn-outline-secondary"><i class="mdi mdi-logout"></i> {% trans "Leave" %}</button>
     {% else %}
-      <button type="submit" name="action" value="continue" class="btn btn-outline-primary"><i class="mdi mdi-play"></i> {% trans "Continue Working in It" %}</button>
+      <button type="submit" name="action" value="continue" class="btn btn-outline-primary"><i class="mdi mdi-play"></i> {% trans "Continue with This Change Set" %}</button>
     {% endif %}
     <button type="submit" name="action" value="discard" class="btn btn-outline-danger"
-            data-nbca-confirm-title="{% trans 'Discard change set?' %}" data-nbca-confirm="{% trans 'Every change in this change set is withdrawn.' %}" data-nbca-confirm-label="{% trans 'Discard' %}" data-nbca-confirm-class="btn-danger"><i class="mdi mdi-delete-outline"></i> {% trans "Discard" %}</button>
+            data-nbca-confirm-title="{% trans 'Discard change set?' %}" data-nbca-confirm="{% trans 'All changes in this change set will be withdrawn.' %}" data-nbca-confirm-label="{% trans 'Discard' %}" data-nbca-confirm-class="btn-danger"><i class="mdi mdi-delete-outline"></i> {% trans "Discard" %}</button>
     <button type="submit" name="action" value="submit" class="btn btn-primary"><i class="mdi mdi-send"></i> {% trans "Submit for Approval" %}</button>
   </form>
   {% elif can_decide %}
@@ -52,7 +52,7 @@
   </table>
   {% else %}
   <div class="card-body text-muted">
-    {% if is_owner and object.status == 'draft' %}{% trans "Nothing yet. While this change set is active, make your changes as usual; each one that needs approval lands here." %}{% else %}{% trans "No changes." %}{% endif %}
+    {% if is_owner and object.status == 'draft' %}{% trans "No changes yet. While this change set is active, make your changes as usual. Each change that needs approval is added here." %}{% else %}{% trans "No changes." %}{% endif %}
   </div>
   {% endif %}
 </div>

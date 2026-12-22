@@ -28,7 +28,7 @@
         <span class="badge text-bg-{{ cr.get_status_color }} ms-1">{% trans "Sent back" %}</span>
       </td>
       <td class="small text-muted nbca-who" title="{{ cr.decision_comment }}">
-        {% if cr.decided_by_id == cr.submitted_by_id %}{% trans "You retracted this to edit it" %}{% else %}{{ cr.decided_by_label|default:_("An approver") }}{% if cr.decision_comment %}: &ldquo;{{ cr.decision_comment|truncatechars:80 }}&rdquo;{% endif %}{% endif %}
+        {% if cr.decided_by_id == cr.submitted_by_id %}{% trans "You withdrew this request to edit it" %}{% else %}{{ cr.decided_by_label|default:_("An approver") }}{% if cr.decision_comment %}: &ldquo;{{ cr.decision_comment|truncatechars:80 }}&rdquo;{% endif %}{% endif %}
       </td>
       <td class="small text-muted text-nowrap" title="{{ cr.decided_at }}">{{ cr.decided_at|short_age }}</td>
       <td class="text-end text-nowrap">

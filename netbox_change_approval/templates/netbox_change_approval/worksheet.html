@@ -54,7 +54,7 @@
           {% csrf_token %}
           <input type="hidden" name="task" value="{{ task.pk }}">
           <input type="hidden" name="query" value="{{ request.GET.urlencode }}">
-          <button type="submit" class="btn btn-sm btn-primary" title="{% trans 'Mark done' %}" data-nbca-confirm-title="{% trans 'Mark done?' %}" data-nbca-confirm="{{ task.text }}" data-nbca-confirm-label="{% trans 'Mark done' %}"><i class="mdi mdi-check"></i></button>
+          <button type="submit" class="btn btn-sm btn-primary" title="{% trans 'Mark as Done' %}" data-nbca-confirm-title="{% trans 'Mark as done?' %}" data-nbca-confirm="{{ task.text }}" data-nbca-confirm-label="{% trans 'Mark as Done' %}"><i class="mdi mdi-check"></i></button>
         </form>
       </td>
       <td>{{ task|task_text }}</td>
@@ -64,7 +64,7 @@
   </table>
 </div>
 {% empty %}
-<div class="alert alert-success" role="alert"><i class="mdi mdi-check-circle-outline"></i> {% trans "Nothing to do on site." %}</div>
+<div class="alert alert-success" role="alert"><i class="mdi mdi-check-circle-outline"></i> {% trans "No tasks on site." %}</div>
 {% endfor %}
 
 {% if done %}
@@ -81,7 +81,7 @@
           <input type="hidden" name="task" value="{{ task.pk }}">
           <input type="hidden" name="undo" value="1">
           <input type="hidden" name="query" value="{{ request.GET.urlencode }}">
-          <button type="submit" class="btn btn-sm btn-ghost-secondary" title="{% trans 'Not done after all' %}"><i class="mdi mdi-undo"></i></button>
+          <button type="submit" class="btn btn-sm btn-ghost-secondary" title="{% trans 'Mark as Not Done' %}"><i class="mdi mdi-undo"></i></button>
         </form>
       </td>
     </tr>

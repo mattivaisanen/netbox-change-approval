@@ -4,8 +4,11 @@ from netbox_change_approval.expiry import expire_overdue
 
 
 class Command(BaseCommand):
-    help = 'Expire pending change requests that are past their deadline (see the "Expire after" rule setting).'
+    help = (
+        'Expire change requests that were not decided before their deadline. The deadline comes from the '
+        'rule setting "Expire after".'
+    )
 
     def handle(self, *args, **options):
         count = expire_overdue()
-        self.stdout.write(f'Expired {count} change request(s).')
+        self.stdout.write(f'Expired change requests: {count}.')
