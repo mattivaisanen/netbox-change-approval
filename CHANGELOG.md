@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1 (2026-12-30)
+
+Changed:
+- Every row in the Pending Approvals widget starts with a small icon for its
+  status: Pending, Sent back, Rejected or Expired. Batches have a second icon.
+  These replace the text labels after the title. Point at an icon to see its
+  name.
+
 ## 0.7.0 (2026-12-22)
 
 New:
