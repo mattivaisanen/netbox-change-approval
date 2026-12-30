@@ -22,9 +22,14 @@ from datetime import date, datetime, time
 from decimal import Decimal
 from uuid import UUID
 
+from django.contrib.postgres.fields import ArrayField, RangeField
 from django.core.exceptions import FieldDoesNotExist
 from django.core.serializers.json import DjangoJSONEncoder
+from django.db.backends.postgresql.psycopg_any import Range
 from django.db.models.fields.files import FieldFile
+from netaddr import IPNetwork
+
+from . import accounts, ports
 
 #: Types ChangeRequest.diff's DjangoJSONEncoder already knows how to serialize
 #: (it special-cases these in its .default()) — pass them through as-is so
@@ -68,9 +73,21 @@ def masked_diff(diff):
 
 
 def _json_safe(value):
+    if isinstance(value, Range):  # the VLAN ids of a VLAN group
+        return {'lower': value.lower, 'upper': value.upper, 'bounds': value.bounds}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
     if isinstance(value, _JSON_NATIVE_TYPES) or isinstance(value, _ENCODER_HANDLED_TYPES):
         return value
     return str(value)
+
+
+def differs(old, new):
+    """Whether two field values differ. netaddr calls 192.0.2.1/24 and
+    192.0.2.2/24 equal, because they are in the same network."""
+    if isinstance(old, IPNetwork) and isinstance(new, IPNetwork):
+        return str(old) != str(new)
+    return old != new
 
 
 def _concrete_fields(model):
@@ -81,6 +98,7 @@ def _concrete_fields(model):
         and not getattr(f, 'auto_now', False) and not getattr(f, 'auto_now_add', False)
         # Worked out by the database (NetBox 4.8 has some): never ours to set.
         and not getattr(f, 'generated', False)
+        and not accounts.is_maintained(model, f)
     ]
 
 
@@ -147,6 +165,8 @@ def snapshot_create(instance):
         if value:
             data[field.name] = value
     data.update(_cable_ends(instance))
+    if mappings := ports.requested(instance):
+        data[ports.PORT_MAPPINGS] = mappings
     return data
 
 
@@ -174,6 +194,8 @@ def snapshot_delete(instance):
                 continue
             if value:
                 data[field.name] = value
+        if ports.has_mappings(model) and (mappings := ports.current(instance)):
+            data[ports.PORT_MAPPINGS] = mappings
     data.update(_cable_ends(instance))
     return data
 
@@ -292,10 +314,14 @@ def snapshot_update(old_instance, new_instance):
     diff = {}
     if _is_cable(model):
         diff.update(_cable_terminations_diff(old_instance, new_instance))
+    if ports.has_mappings(model):
+        diff.update(ports.diff(old_instance, new_instance))
     for field in _concrete_fields(model):
+        if field.name.startswith('_'):
+            continue  # NetBox's own cached values (_site, _name, ...)
         old_value = getattr(old_instance, field.attname)
         new_value = getattr(new_instance, field.attname)
-        if old_value != new_value:
+        if differs(old_value, new_value):
             _store_upload(new_value)
             diff[field.attname] = {'old': _json_safe(old_value), 'new': _json_safe(new_value)}
     for field in _m2m_fields(model):
@@ -311,7 +337,26 @@ def snapshot_update(old_instance, new_instance):
 def _coerce(field, value):
     if value is None:
         return None
+    if isinstance(field, ArrayField) and isinstance(value, list):
+        return [_coerce(field.base_field, item) for item in value]
+    if isinstance(field, RangeField) and isinstance(value, dict):
+        return field.to_python(json.dumps(value))
     return field.to_python(value)
+
+
+def ranges_text(value):
+    """A list of stored number ranges as NetBox writes them ("1-99, 200-299"),
+    or None if it is something else."""
+    if not isinstance(value, list) or not value or not all(
+        isinstance(item, dict) and item.keys() == {'lower', 'upper', 'bounds'} for item in value
+    ):
+        return None
+    parts = []
+    for item in value:
+        first = item['lower'] + (item['bounds'][0] == '(')
+        last = item['upper'] - (item['bounds'][1] == ')')
+        parts.append(str(first) if first == last else f'{first}-{last}')
+    return ', '.join(parts)
 
 
 def _stored_form(value):
@@ -345,9 +390,15 @@ def find_conflicts(instance, diff):
     field_map = _field_map(model)
     conflicts = []
     for key, change in diff.items():
+        if key.startswith('_'):
+            continue  # cached values, in requests from before 0.7.4
         old = change.get('old')
         if _is_cable(model) and key in CABLE_TERMINATION_KEYS:
             if _termination_refs(getattr(instance, key)) != sorted(old or []):
+                conflicts.append(key)
+            continue
+        if key == ports.PORT_MAPPINGS and ports.has_mappings(model):
+            if ports.conflicts(instance, change):
                 conflicts.append(key)
             continue
         field = _field_for_key(model, field_map, key)
@@ -402,6 +453,8 @@ def apply_update(content_type, object_id, diff):
         if _is_cable(model) and key in CABLE_TERMINATION_KEYS:
             setattr(instance, key, _resolve_termination_refs(change['new']))
             continue
+        if key == ports.PORT_MAPPINGS and ports.has_mappings(model):
+            continue  # saved below, after the port itself
         field = _field_for_key(model, field_map, key)
         if field.many_to_many:
             m2m_updates[field.name] = change['new']
@@ -414,6 +467,8 @@ def apply_update(content_type, object_id, diff):
         # Objects, not pks: tags (django-taggit) only accept Tag objects or names.
         related_model = field_map[name].related_model
         getattr(instance, name).set(list(related_model.objects.filter(pk__in=ids)))
+    if ports.PORT_MAPPINGS in diff and ports.has_mappings(model):
+        ports.save(instance, diff[ports.PORT_MAPPINGS]['new'])
     return instance
 
 

@@ -810,6 +810,9 @@ class ChangeRequest(KeepsUserNames, NetBoxModel):
                 if model is not None and not model.objects.filter(pk=self.object_id).exists():
                     from .exceptions import ChangeConflict
                     raise ChangeConflict(self.object_repr, [], missing=True)
+                if model is not None:
+                    from . import holding
+                    holding.release(self)
             elif self.action == ActionChoices.UPDATE:
                 serialization.apply_update(self.content_type, self.object_id, self.diff)
             elif self.action == ActionChoices.DELETE:

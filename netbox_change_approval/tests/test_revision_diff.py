@@ -24,6 +24,12 @@ class RevisedRequestDiffTests(TestCase):
         perm = ObjectPermission.objects.create(name='devices', actions=['view', 'add', 'change'])
         perm.object_types.set([ObjectType.objects.get_for_model(Device)])
         perm.users.set([cls.alice])
+        # Without these, the edit form refuses the device's own site, rack, ...
+        perm = ObjectPermission.objects.create(name='related', actions=['view'])
+        perm.object_types.set([
+            ObjectType.objects.get_for_model(m) for m in (DeviceRole, DeviceType, Rack, Site)
+        ])
+        perm.users.set([cls.alice])
         cls.admin = User.objects.create(username='admin', is_superuser=True)
         cls.admin.groups.add(approvers)
         site = Site.objects.create(name='S1', slug='s1')

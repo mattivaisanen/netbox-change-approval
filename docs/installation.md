@@ -5,7 +5,7 @@ environment (on a standard install, `source /opt/netbox/venv/bin/activate`
 first):
 
 ```bash
-pip install git+https://github.com/mattivaisanen/netbox-change-approval.git@v0.7.3
+pip install git+https://github.com/mattivaisanen/netbox-change-approval.git@v0.7.4
 ```
 
 Add it to your NetBox `configuration.py`:
@@ -61,7 +61,7 @@ NetBox and its worker. The tags are listed under
 [Releases](https://github.com/mattivaisanen/netbox-change-approval/releases).
 
 ```bash
-pip install --upgrade git+https://github.com/mattivaisanen/netbox-change-approval.git@v0.7.3
+pip install --upgrade git+https://github.com/mattivaisanen/netbox-change-approval.git@v0.7.4
 cd /opt/netbox/netbox && python manage.py migrate
 sudo systemctl restart netbox netbox-rq
 ```
@@ -108,7 +108,8 @@ It shows what it will remove and asks before doing it (`--dry-run` only shows,
 - takes the plugin's events off event rules and its widget off dashboards
 - cancels its queued background jobs
 - warns about pending requests: decide them first, because pending edits and
-  deletes are lost and pending new objects stay as normal objects
+  deletes are lost and pending new objects stay as normal objects (new users,
+  groups, permissions and event rules stay inactive, see [usage](usage.md))
 
 Change requests and rules are kept. Users, groups, sites and racks they
 mention can still be deleted later, and installing the plugin again tidies up

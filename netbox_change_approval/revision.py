@@ -20,6 +20,9 @@ from django.utils.translation import gettext as _
 from netbox.context import current_request
 from utilities.views import get_action_url
 
+from .ports import PORT_MAPPINGS
+from .serialization import ranges_text
+
 REVISE_PARAM = 'nbca_revise'
 
 
@@ -84,6 +87,9 @@ def _field_by_key(model, key):
     for field in model._meta.many_to_many:
         if field.name == key:
             return field
+    for rel in model._meta.get_fields():  # members on a group's own form
+        if rel.many_to_many and rel.auto_created and not rel.concrete and rel.get_accessor_name() == key:
+            return rel
     return None
 
 
@@ -95,11 +101,25 @@ def _form_value(value, nullable_bool=True):
         return 'false' if nullable_bool else ''
     if value is None:
         return ''
+    if (text := ranges_text(value)) is not None:
+        return text
     if isinstance(value, (list, tuple)):
         return [str(v) for v in value]
     if isinstance(value, dict):
         return json.dumps(value)
     return str(value)
+
+
+def _action_checkboxes(actions):
+    """The permission form has a checkbox for each action NetBox knows."""
+    from netbox.registry import registry
+    from users.constants import RESERVED_ACTIONS
+
+    known = {action.name for actions_ in registry['model_actions'].values() for action in actions_}
+    return {
+        **{f'can_{name}': _form_value(name in (actions or ()), nullable_bool=False) for name in RESERVED_ACTIONS},
+        **{f'action_{name}': _form_value(name in (actions or ()), nullable_bool=False) for name in known},
+    }
 
 
 def form_initial(model, values):
@@ -111,11 +131,19 @@ def form_initial(model, values):
             for name, cf_value in value.items():
                 params[f'cf_{name}'] = _form_value(cf_value)
             continue
+        if key == PORT_MAPPINGS:
+            # Front port forms: "<rear port id>:<position>" per position.
+            params['rear_ports'] = [f'{pk}:{position}' for _own, pk, position in value or []]
+            continue
         field = _field_by_key(model, key)
-        if field is None or not getattr(field, 'editable', True):
+        from_other_side = field is not None and field.auto_created and field.many_to_many
+        if field is None or not (from_other_side or getattr(field, 'editable', True)):
             continue
         nullable_bool = field.get_internal_type() != 'BooleanField' or field.null
-        params[field.name] = _form_value(value, nullable_bool=nullable_bool)
+        name = key if from_other_side else field.name
+        params[name] = _form_value(value, nullable_bool=nullable_bool)
+        if model._meta.label_lower == 'users.objectpermission' and key == 'actions':
+            params.update(_action_checkboxes(value))
     return params
 
 

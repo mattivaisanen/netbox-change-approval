@@ -43,6 +43,8 @@ class ObjectChangeRequestsView(generic.ObjectChildrenView):
 def register():
     """One view per gated model; must run before NetBox builds its URLs."""
     for model in iter_gated_models():
+        if not hasattr(model, 'get_absolute_url'):
+            continue  # no page to put a tab on (component templates)
         view = type(f'{model.__name__}ChangeRequestsView', (ObjectChangeRequestsView,), {
             'queryset': model.objects.all(),
         })

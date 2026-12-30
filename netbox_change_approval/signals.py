@@ -1,3 +1,4 @@
+from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.db.models.signals import post_delete, post_save, pre_delete
 from django.utils.html import format_html, format_html_join
@@ -13,6 +14,7 @@ from .discovery import is_gated_model, iter_gated_models
 from .exceptions import ChangeApprovalRequired, ObjectLocked
 from .gating import gate, take_pending_create
 from .models import ActionChoices, ApprovalRule, StatusChoices
+from .titles import object_url
 
 
 def gate_delete(sender, instance, **kwargs):
@@ -122,6 +124,7 @@ def finish_pending_create(sender, instance, created, **kwargs):
     """
     if not created:
         return  # the marker is only set for genuine creates
+    instance._nbca_just_created = True  # see accounts.password_only
     request = current_request.get()
     change_request = take_pending_create(instance, request)
     if change_request is None:
@@ -142,7 +145,7 @@ def finish_pending_create(sender, instance, created, **kwargs):
         usernames = change_request.approver_usernames or [_('(not set)')]
         say_instead_of_netbox(request, format_html(
             '{} {}<br>{}<br>{}',
-            format_html('<a href="{}">{}</a>', instance.get_absolute_url(), instance),
+            format_html('<a href="{}">{}</a>', url, instance) if (url := object_url(instance)) else str(instance),
             _('waiting for approval'), _('Approvers:'),
             format_html_join(mark_safe('<br>'), '{}', ((name,) for name in usernames)),
         ))
@@ -177,6 +180,8 @@ def protect_open_requests_group(sender, instance, **kwargs):
 
     waiting = list(ChangeRequest.objects.filter(
         approver_group=instance, status__in=(StatusChoices.PENDING, StatusChoices.RETURNED),
+    ).exclude(  # the request to delete this very group
+        content_type=ContentType.objects.get_for_model(sender), object_id=instance.pk, action=ActionChoices.DELETE,
     )[:50])
     if waiting:
         raise models.ProtectedError(

@@ -84,7 +84,7 @@ def amend(change_request, instance, request):
     pending edit, so the save is stopped and the user lands back on the
     object; None for a pending create, so the save goes through.
     """
-    from . import notifications, serialization
+    from . import holding, notifications, ports, serialization
     from .approvals import apply_rule_settings
     from .gating import _first_matching_rule, _refuse_without_reason
 
@@ -92,6 +92,11 @@ def amend(change_request, instance, request):
     if change_request.action == ActionChoices.UPDATE:
         current = model.objects.get(pk=instance.pk)
         diff = serialization.snapshot_update(current, instance)
+        # NetBox's front port form always opens with the current rear ports,
+        # so leaving them alone means keeping what this request asked for.
+        asked = change_request.diff.get(ports.PORT_MAPPINGS)
+        if asked and ports.PORT_MAPPINGS not in diff:
+            diff[ports.PORT_MAPPINGS] = asked
         if not diff:
             change_request.retract(request.user)
             messages.info(request, _(
@@ -101,6 +106,7 @@ def amend(change_request, instance, request):
             return None
     else:
         diff = serialization.snapshot_create(instance)
+        holding.record(instance, diff)
 
     from . import reasons
     # The new values can fall under another rule than the previous ones, with
@@ -137,12 +143,25 @@ def amend(change_request, instance, request):
     return change_request
 
 
+def _requested_values(change_request, model):
+    """{field: value} that the request asks for and the object does not have
+    yet: all changes of an edit, and what is held back on a new object
+    (holding.py)."""
+    from .holding import held_fields
+
+    diff = change_request.diff if isinstance(change_request.diff, dict) else {}
+    if change_request.action == ActionChoices.UPDATE:
+        return {key: change.get('new') for key, change in diff.items() if isinstance(change, dict)}
+    return {name: diff[name] for name in held_fields(model) if name in diff}
+
+
 def edit_url(change_request):
     """The object's edit page, filled in with what this pending request asks
     for (the submitter's "Update Request" link), or None."""
     from utilities.views import get_action_url
 
     from .revision import form_initial
+    from .titles import object_url
 
     model = change_request.content_type.model_class()
     if model is None or change_request.object_id is None:
@@ -152,18 +171,16 @@ def edit_url(change_request):
     except Exception:
         return None
     query = QueryDict(mutable=True)
-    if change_request.action == ActionChoices.UPDATE:
-        diff = change_request.diff if isinstance(change_request.diff, dict) else {}
-        params = form_initial(model, {
-            key: change.get('new') for key, change in diff.items() if isinstance(change, dict)
-        })
+    values = _requested_values(change_request, model)
+    if values:
+        params = form_initial(model, values)
         for key, value in params.items():
             if isinstance(value, list):
                 query.setlist(key, value)
             else:
                 query[key] = value
     query[AMEND_PARAM] = str(change_request.pk)
-    query['return_url'] = change_request.target_object.get_absolute_url() if change_request.target_object else ''
+    query['return_url'] = object_url(change_request.target_object) or ''
     return f'{url}?{query.urlencode()}'
 
 
@@ -230,7 +247,9 @@ class AmendMiddleware:
             change_request = own_pending_for_edit_page(request)
         except Exception:
             return None
-        if change_request is None or change_request.action != ActionChoices.UPDATE:
+        if change_request is None:
             return None
+        if not _requested_values(change_request, change_request.content_type.model_class()):
+            return None  # the form already shows everything the request asks for
         url = edit_url(change_request)
         return HttpResponseRedirect(url) if url else None

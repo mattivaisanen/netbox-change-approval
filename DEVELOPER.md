@@ -33,7 +33,8 @@ is tested on and the minimum it supports
    this way.
 
 Given those three, "gate everything, no model list" becomes: discover every
-`NetBoxModel` subclass at startup, run our validator from `post_clean` for all
+`NetBoxModel` subclass at startup (in NetBox's own apps also `ChangeLoggedModel`
+and `AdminModel`, and users, groups and permissions; see `discovery._covers()`), run our validator from `post_clean` for all
 of them, and connect one `pre_delete` receiver to all of them.
 
 ## Module map
@@ -41,6 +42,10 @@ of them, and connect one `pre_delete` receiver to all of them.
 | Module | Responsibility |
 |---|---|
 | `discovery.py` | The *only* place that decides "is this model gated". Everything else (validators, delete signal, the detail-page banner) sources its model list from here. |
+| `accounts.py` | What users, groups and permissions need beyond other objects: they send no `post_clean`, so our validator runs after their `full_clean()`; passwords are hashed before they reach a request; `last_login` and a person's own password are let through. |
+| `form_values.py` | Shows the validator many-to-many values of NetBox's plain Django forms, and skips the gate while a form has errors. |
+| `holding.py` | Keeps new users, groups, permissions, event rules, ... without effect until approval; `release()` runs in `ChangeRequest.apply()`. |
+| `ports.py` | The port mappings of front and rear ports, as part of the port's diff. |
 | `matching.py` | `rule_matches(rule, instance)` — the constraint-matching engine behind `ApprovalRule`. Reuses `utilities.permissions.qs_filter_from_constraints`, the same helper NetBox's own `ObjectPermission` constraint evaluation uses, so the JSON filter-dict format is identical to what operators already know from the Permissions UI. |
 | `models.py` | `BaseMatchRule` (abstract), `ApprovalRule`, `ChangeRequest`, `ChangeRequestApproval`, `ChangeRequestComment`, plus the plain Django models `ApproverAbsence`, `WorkTask`, `ChangeSet` and `PluginSetting` (not change-logged, never gated). The rule and request models are `NetBoxModel` subclasses — which is also how `ChangeRequest` gets change-logging and Event Rule support "for free" (see "Notifications" below). |
 | `serialization.py` | Generic field-level snapshot/diff/apply. Deliberately *not* DRF-serializer-based — see "Why field-level, not DRF serializers" below. |
@@ -83,6 +88,9 @@ Check each one when testing a new NetBox version.
 | `BulkEditView.pre_save_operations` | `bulk.py` | See bulk edit's "Add ..." and "Remove ..." fields before the save | Logs an error; **those fields are no longer checked** |
 | `BulkImportView._save_object` | `bulk.py` | Queue updates made by an import | Logs an error; the validator refuses the import |
 | `save()` and `delete()` of gated models | `backstop.py`, `bulk.py` | Tell an object's own save or delete from the ones it causes | Public Django methods |
+| Django's `ModelForm._post_clean` | `form_values.py` | See many-to-many values, passwords and rear ports before the save | Public behavior is unchanged, but **changes to only those values are no longer checked** |
+| `full_clean()` of users, groups and permissions | `accounts.py` | Validate models that send no `post_clean` | Public Django method |
+| `dcim.utils.reconcile_port_mappings` (called) | `ports.py` | Apply an approved change of rear ports | Approving such a request fails |
 | `NetBoxTable.configure` | `table_styling.py` | Mark pending rows in every list | Logs a warning, no marks |
 | `RackElevationSVG._setup_drawing`, `_draw_device`, `draw_face` | `rack_styling.py` | Mark pending devices in rack elevations | Logs a warning, no marks |
 | `--tblr-*` colors in `netbox.css` | `theme_colors.py` | Color pending devices in rack elevations | Logs a warning if the file can't be read; the marks have no colors |
@@ -294,6 +302,13 @@ device in the same rack unit while both are still "pending" will have the
 *second* placement rejected by NetBox's own rack-fit validation, not just by
 this plugin's duplicate-prevention intent. The tag is a visibility aid, not
 the only thing standing between two conflicting creates.
+
+**Exception: objects that act on their own.** A new permission, user or event
+rule would work before anyone approved it. `holding.py` saves these switched
+off (or, for groups, without members and permissions) and the diff keeps what
+was asked for. A new type of object with such an effect belongs in its
+`SWITCHES` or `MEMBERSHIPS`. `test_all_objects` fails when a new NetBox version
+adds a type that is neither gated nor listed as an exception.
 
 ## Retraction: a fourth status, not a REJECTED alias
 

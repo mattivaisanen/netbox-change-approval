@@ -6,28 +6,41 @@ How changes are gated, and what editors and approvers see. Settings are in
 
 ## What gets gated
 
-Every model that inherits from NetBox's `NetBoxModel` base class is gated
-automatically: every core app (DCIM, IPAM, Virtualization, Circuits, Tenancy,
-VPN, Wireless, ...) and **any other plugin's models too**, as long as they use
-the standard NetBox model base. You don't maintain a list of models by hand.
-See [Approval rules](#approval-rules) to skip or auto-approve specific models
-or objects.
+Nearly everything people can change in NetBox needs approval: the objects of
+every core app (DCIM, IPAM, Virtualization, Circuits, Tenancy, VPN, Wireless,
+...), the settings under Customization, and users, groups and permissions.
+**Other plugins' objects are included** as long as they use NetBox's standard
+model base (`NetBoxModel`). You don't maintain a list of models by hand. See
+[Approval rules](#approval-rules) to skip or auto-approve specific models or
+objects.
 
-**Not gated:** the plugin's own models (an approval rule doesn't require its
-own approval), and the NetBox objects that don't use that base class. On
-NetBox 4.7 these change without approval:
+**Not gated:**
 
-| App | Objects |
+| Objects | Why |
 | --- | --- |
-| Circuits | circuit terminations, virtual circuit terminations, circuit group assignments |
-| DCIM | the component templates of device and module types, port mappings |
-| IPAM | FHRP group assignments |
-| Tenancy | contact assignments |
-| VPN | tunnel terminations |
-| Extras | tags, custom fields and their choice sets, custom links, export templates, saved filters, table configs, webhooks, event rules, notification groups, config contexts, config templates, image attachments, journal entries |
+| Bookmarks, subscriptions, notifications, dashboards, preferences, API tokens | Personal |
+| Saved filters, table configs, journal entries | Personal, or a note. They can be shared, so limit who may do that with NetBox's permissions |
+| Data files, jobs | Copies and logs that NetBox makes. Data sources do need approval |
+| Configuration revisions, script and report files | They work from the moment they are saved, so approval afterwards would not help. Give these permissions to few people |
+| The plugin's own rules and requests | Only superusers may change the rules |
 
-The ends of a cable are part of the cable, so changing them does need
-approval. Use NetBox's own permissions to limit who can change the rest.
+The ends of a cable are part of the cable, and the rear ports of a front port
+are part of the front port, so changing them needs approval.
+
+### Users, groups and permissions
+
+A new object normally exists as soon as it is submitted. Some would have an
+effect right away, so they are held back until they are approved:
+
+- New users, permissions, event rules, custom links and config contexts are
+  saved as inactive or disabled.
+- New groups are saved without their members and permissions.
+
+The request shows what was asked for, and approving it applies that.
+
+Superusers skip approval, so an administrator is never locked out. Signing in,
+changing your own password, and users and groups that single sign-on, LDAP or
+remote authentication create or update need no approval.
 
 **The REST API is gated too.** NetBox validates API writes with the same
 model checks as the web UI, so the same rules apply:

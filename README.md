@@ -29,9 +29,9 @@ merge.
 - **REST API** (read-only) for dashboards and reports.
 - **Trusted users** can be given a permission to skip approval.
 
-Most objects in NetBox and in other plugins are covered, in the web pages,
-the REST API, background jobs and custom scripts. A few kinds are not, and
-neither are `manage.py` commands and `nbshell`: see
+Nearly all objects in NetBox and in other plugins are covered, users and
+groups included, in the web pages, the REST API, background jobs and custom
+scripts. A few types are not, and neither are `manage.py` commands and `nbshell`: see
 [what needs approval](docs/usage.md#what-gets-gated).
 
 ## Requirements
@@ -53,7 +53,7 @@ Install it into NetBox's Python environment:
 
 ```bash
 source /opt/netbox/venv/bin/activate
-pip install git+https://github.com/mattivaisanen/netbox-change-approval.git@v0.7.3
+pip install git+https://github.com/mattivaisanen/netbox-change-approval.git@v0.7.4
 ```
 
 Turn it on in `configuration.py`:
@@ -90,7 +90,8 @@ Do this in order. Without step 2, some NetBox pages stop working once the
 plugin is gone.
 
 1. Decide all pending requests. Undecided edits and deletes are lost, and
-   undecided new objects stay as normal objects.
+   undecided new objects stay as normal objects. New users, groups and
+   permissions stay without access.
 2. While the plugin is still installed, look at what will be cleaned up, then
    clean up:
 

@@ -14,7 +14,7 @@ class NetBoxChangeApprovalConfig(PluginConfig):
         'Require approval for changes to NetBox objects before they take effect. Includes automatic approval '
         'rules and a bypass permission for trusted users.'
     )
-    version = '0.7.3'
+    version = '0.7.4'
     author = 'Matti'
     base_url = 'change-approval'
     # Only NetBox 4.7 is tested. Older releases lack hooks this plugin uses
@@ -82,6 +82,7 @@ class NetBoxChangeApprovalConfig(PluginConfig):
             background,  # noqa: F401  (defines the decision job)
             backstop,
             expiry,  # noqa: F401  (registers the hourly expiry job)
+            holding,
             notifications,
             permissions,
             scheduling,  # noqa: F401  (registers the scheduled-apply job)
@@ -90,6 +91,7 @@ class NetBoxChangeApprovalConfig(PluginConfig):
         )
         from .bulk import patch_bulk_views
         from .discovery import wire_up_gated_models
+        from .form_values import patch_model_forms
         from .rack_styling import patch_rack_elevation_svg
         from .table_styling import patch_netbox_table
 
@@ -107,6 +109,8 @@ class NetBoxChangeApprovalConfig(PluginConfig):
         from . import changesets
         changesets.connect()
         backstop.connect()
+        holding.connect()  # after backstop: it may be what decides a create
+        patch_model_forms()
         patch_bulk_views()
         patch_netbox_table()
         patch_rack_elevation_svg()

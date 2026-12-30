@@ -86,12 +86,12 @@ class PublicInterfaceTests(TestCase):
         self.assertEqual(change_request.object_id, added.pk)
 
     def test_visible_change_requests(self):
+        bob = User.objects.create(username='bob')
         token = current_request.set(fake_request(self.alice))
         self.addCleanup(current_request.reset, token)
         added = Manufacturer(name='New', slug='new')
         added.full_clean()
         added.save()
-        bob = User.objects.create(username='bob')
 
         self.assertEqual(list(public.visible_change_requests(self.alice)), [public.pending_create_for(added)])
         self.assertEqual(list(public.visible_change_requests(bob)), [])

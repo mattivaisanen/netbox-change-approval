@@ -41,10 +41,12 @@ from django.utils.translation import gettext as _
 
 from netbox.context import current_request
 
-from .context import applying_change, batch_collector
+from . import accounts
+from .context import applying_change, batch_collector, delete_scope_root
 from .discovery import iter_gated_models
 from .exceptions import ObjectLocked
 from .models import ActionChoices
+from .serialization import differs
 
 #: How many gated-model save()/delete() calls are running right now.
 _write_depth = ContextVar('netbox_change_approval.write_depth', default=0)
@@ -54,11 +56,18 @@ _write_depth = ContextVar('netbox_change_approval.write_depth', default=0)
 VALIDATED_ATTR = '_nbca_validated'
 
 
+def _is_user_editable(instance, field):
+    return (
+        field.editable and not field.primary_key and not field.name.startswith('_')
+        and not accounts.is_maintained(type(instance), field)
+    )
+
+
 def _editable_values(instance):
     """The values _changed_editable_fields() compares, as they are now."""
     values = {}
     for field in instance._meta.concrete_fields:
-        if not field.editable or field.primary_key or field.name.startswith('_'):
+        if not _is_user_editable(instance, field):
             continue
         value = getattr(instance, field.attname)
         try:
@@ -104,17 +113,20 @@ def _consume_validated(instance, request):
             values = request_values
     if values is None:
         return False
-    return values == _editable_values(instance)
+    now = _editable_values(instance)
+    if accounts.same_password(instance):
+        values = {**values, 'password': now['password']}
+    return values.keys() == now.keys() and not any(differs(values[key], now[key]) for key in now)
 
 
 def _changed_editable_fields(old, new, update_fields):
     changed = []
     for field in new._meta.concrete_fields:
-        if not field.editable or field.primary_key or field.name.startswith('_'):
+        if not _is_user_editable(new, field):
             continue
         if update_fields is not None and field.name not in update_fields and field.attname not in update_fields:
             continue
-        if getattr(old, field.attname) != getattr(new, field.attname):
+        if differs(getattr(old, field.attname), getattr(new, field.attname)):
             changed.append(field)
     return changed
 
@@ -159,7 +171,7 @@ def gate_plain_save(sender, instance, raw=False, update_fields=None, **kwargs):
     from .branching import outside_main
     if outside_main():
         return  # see branching.py
-    if _write_depth.get() > 1:
+    if _write_depth.get() > 1 or delete_scope_root() is not None:
         return  # a side effect of another object's save or delete
     if instance.pk is None:
         gate_plain_create(instance, current_request.get())
@@ -174,7 +186,7 @@ def gate_plain_save(sender, instance, raw=False, update_fields=None, **kwargs):
     except sender.DoesNotExist:
         return
     changed = _changed_editable_fields(old, instance, update_fields)
-    if not changed:
+    if not changed or accounts.password_only(instance, changed, request):
         return
 
     from .gating import gate
@@ -196,7 +208,9 @@ def gate_plain_save(sender, instance, raw=False, update_fields=None, **kwargs):
     if change_request is None:
         return  # bypass, auto-approved, exempt, or nothing to queue
 
-    _revert(instance, old, changed)
+    # "Sync" on a config context also notes the time; undo that with the data.
+    synced = [field for field in instance._meta.concrete_fields if field.name == 'data_synced']
+    _revert(instance, old, [*changed, *synced])
     if change_request.pk is None:
         change_request.save()
 

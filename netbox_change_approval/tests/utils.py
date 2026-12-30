@@ -6,6 +6,8 @@ from core.models import ObjectType
 from users.models import ObjectPermission
 from utilities.request import NetBoxFakeRequest
 
+from ..context import applying_change_on
+
 
 def fake_request(user):
     # NetBox's own change-logging signal (core.signals.handle_deleted_object) also
@@ -22,14 +24,15 @@ def fake_request(user):
 def grant_bypass(user, model, constraints=None):
     """Grant `user` the bypass_approval custom action for `model`, exactly as an
     operator would via the NetBox Permissions UI."""
-    perm = ObjectPermission.objects.create(
-        name=f'test-bypass-{model._meta.model_name}',
-        enabled=True,
-        actions=['bypass_approval'],
-        constraints=constraints,
-    )
-    perm.object_types.set([ObjectType.objects.get_for_model(model)])
-    perm.users.set([user])
+    with applying_change_on():  # test setup, not a change under test
+        perm = ObjectPermission.objects.create(
+            name=f'test-bypass-{model._meta.model_name}',
+            enabled=True,
+            actions=['bypass_approval'],
+            constraints=constraints,
+        )
+        perm.object_types.set([ObjectType.objects.get_for_model(model)])
+        perm.users.set([user])
     return perm
 
 

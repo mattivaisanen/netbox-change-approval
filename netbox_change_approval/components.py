@@ -23,7 +23,6 @@ to False to turn this off (each component change is its own request again).
 """
 import logging
 
-from django.core.exceptions import FieldDoesNotExist
 from django.utils.translation import gettext as _
 
 from .models import ActionChoices, StatusChoices
@@ -33,9 +32,26 @@ logger = logging.getLogger('netbox_change_approval')
 #: Foreign keys that make an object a component of its parent.
 PARENT_FIELDS = ('device', 'virtual_machine')
 
+#: The same for particular models, where the field name alone says too little
+#: (a device has a device type too, but is not part of it).
+MODEL_PARENT_FIELDS = {
+    'circuits.circuittermination': ('circuit',),
+    'circuits.virtualcircuittermination': ('virtual_circuit',),
+    'vpn.tunneltermination': ('tunnel',),
+}
+TEMPLATE_PARENT_FIELDS = ('device_type', 'module_type')
+
 #: Generic relations that attach an object to a component (an IP address or
 #: MAC address assigned to an interface).
 ASSIGNED_FIELDS = ('assigned_object',)
+
+#: Generic relations that attach an object to any other object.
+MODEL_ASSIGNED_FIELDS = {
+    'extras.imageattachment': 'parent',
+    'ipam.fhrpgroupassignment': 'interface',
+    'ipam.service': 'parent',
+    'tenancy.contactassignment': 'object',
+}
 
 #: Request attribute: pks of parent requests already updated in this request.
 _BUMPED_ATTR = '_nbca_parent_requests_updated'
@@ -47,17 +63,23 @@ def enabled():
     return get_setting('group_components_with_parent') is not False
 
 
+def parent_fields(model):
+    """The foreign keys that make `model` objects components of their parent."""
+    from dcim.models.device_component_templates import ComponentTemplateModel
+
+    if issubclass(model, ComponentTemplateModel):
+        names = TEMPLATE_PARENT_FIELDS
+    else:
+        names = MODEL_PARENT_FIELDS.get(model._meta.label_lower, PARENT_FIELDS)
+    # Only real foreign keys: a service has a "device" that is no column.
+    return [field for field in model._meta.concrete_fields if field.name in names and field.many_to_one]
+
+
 def _parents(instance):
     """The device/VM objects this instance is a component of (directly, or
     through the interface it is assigned to)."""
     found = []
-    for name in PARENT_FIELDS:
-        try:
-            field = instance._meta.get_field(name)
-        except FieldDoesNotExist:
-            continue
-        if not field.is_relation or not field.many_to_one:
-            continue
+    for field in parent_fields(type(instance)):
         parent_id = getattr(instance, field.attname, None)
         if parent_id is not None:
             found.append((field.related_model, parent_id))
@@ -65,6 +87,10 @@ def _parents(instance):
         target = getattr(instance, name, None) if hasattr(instance, name) else None
         if target is not None and target is not instance:
             found.extend(_parents(target))
+    name = MODEL_ASSIGNED_FIELDS.get(instance._meta.label_lower)
+    target = getattr(instance, name, None) if name else None
+    if target is not None:
+        found.extend(_parents(target) or [(type(target), target.pk)])
     return found
 
 
@@ -246,9 +272,15 @@ def others_objects_inside(created):
             obj for obj in objects
             if obj.pk in decided
             or (type(created), created.pk) not in _parents(obj)
-            or (obj.created and created.created and obj.created < created.created)
+            or _older(obj, created)
         )
     return others
+
+
+def _older(obj, created):
+    # Users, groups and permissions have no creation time.
+    ours, theirs = getattr(created, 'created', None), getattr(obj, 'created', None)
+    return bool(ours and theirs and theirs < ours)
 
 
 def component_summary(change_request):
@@ -269,7 +301,7 @@ def component_summary(change_request):
         return []
     rows = []
     for relation in model._meta.related_objects:
-        if not relation.one_to_many or relation.field.name not in PARENT_FIELDS:
+        if not relation.one_to_many or relation.field not in parent_fields(relation.related_model):
             continue
         related = relation.related_model
         if not is_gated_model(related):

@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.7.4 (2026-12-30)
+
+**Before you upgrade:** more types of objects need approval now. Scripts and
+integrations that change them get a pending request, unless their user may
+skip approval or a "Skip approval" rule matches.
+
+New:
+- These objects need approval too: users, groups, permissions, owners and owner
+  groups, tags, custom fields and choice sets, custom links, export templates,
+  webhooks, event rules, notification groups, config contexts and templates,
+  image attachments, contact assignments, circuit and tunnel terminations,
+  circuit group and FHRP group assignments, and the component templates of
+  device and module types.
+- New users, permissions, event rules, custom links and config contexts stay
+  switched off until they are approved. New groups get their members and
+  permissions on approval.
+- Component templates of a new device type, terminations of a new circuit or
+  tunnel, and contacts, images and services of a new object belong to its
+  request.
+
+Changed:
+- Signing in, changing your own password and changes from single sign-on or
+  LDAP do not need approval.
+- Passwords in requests are stored as a hash.
+
+Fixed:
+- Changing an IP address to another one in the same network needs approval.
+- Changing which rear ports a front port uses needs approval.
+- A form with errors no longer submits a request.
+- Changing services and VLAN groups no longer ends in a server error for people
+  who need approval, and they can request to delete a virtual chassis.
+
 ## 0.7.3 (2026-12-30)
 
 Changed:
