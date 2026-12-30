@@ -259,10 +259,8 @@ def sync_is_approver_permission():
     BYPASS_ACTION, this one is entirely our own bookkeeping, not
     an admin-facing permission.
     """
-    from core.models import ObjectType
-    from users.models import ObjectPermission
-
-    from .models import ApprovalRule, ChangeRequest, RuleOutcomeChoices
+    from .context import applying_change_on
+    from .models import ApprovalRule, RuleOutcomeChoices
 
     group_ids = set(
         ApprovalRule.objects.filter(
@@ -274,6 +272,17 @@ def sync_is_approver_permission():
     default_group = _default_approver_group()
     if default_group is not None:
         group_ids.add(default_group.pk)
+
+    # The plugin's own bookkeeping, whoever's request it runs in: no approval.
+    with applying_change_on():
+        _write_approver_permission(group_ids)
+
+
+def _write_approver_permission(group_ids):
+    from core.models import ObjectType
+    from users.models import ObjectPermission
+
+    from .models import ChangeRequest
 
     perm, _created = ObjectPermission.objects.get_or_create(
         name=_IS_APPROVER_SYNC_PERM_NAME,

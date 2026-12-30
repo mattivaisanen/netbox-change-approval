@@ -135,6 +135,7 @@ class ChangelogTabTests(TestCase):
     def test_changelog_tab_lists_the_requests_history(self):
         from django.urls import reverse
 
+        admin = User.objects.create(username='admin', is_superuser=True)
         obj = Manufacturer.objects.create(name='Acme', slug='acme')
         self._as(self.alice)
         obj.description = 'new'
@@ -149,7 +150,6 @@ class ChangelogTabTests(TestCase):
         self._entry(obj, 'unrelated edit')
         self._entry(obj, f'Approved (change request #{cr.pk + 1})')
 
-        admin = User.objects.create(username='admin', is_superuser=True)
         self.client.force_login(admin)
         response = self.client.get(
             reverse('plugins:netbox_change_approval:changerequest_changelog', kwargs={'pk': cr.pk}),

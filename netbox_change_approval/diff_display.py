@@ -5,7 +5,7 @@ name and what a revision changed. Used by the pages, notifications and the API.
 from django.core.exceptions import FieldDoesNotExist
 from django.utils.translation import gettext as _
 
-from . import serialization
+from . import ports, serialization
 from .models import ActionChoices
 
 
@@ -67,8 +67,12 @@ def _resolve_display(model, key, value, names=None):
         return value
     if serialization.is_secret(key):
         return serialization.mask_secret(key, value)
+    if (text := serialization.ranges_text(value)) is not None:
+        return text
     if key in serialization.CABLE_TERMINATION_KEYS and isinstance(value, (list, tuple)):
         return _termination_names(value)
+    if key == ports.PORT_MAPPINGS and ports.has_mappings(model) and isinstance(value, (list, tuple)):
+        return ports.names(model, value)
 
     field_name = key[:-3] if key.endswith('_id') else key
     try:
@@ -128,11 +132,15 @@ def _field_label(model, key):
     field's own verbose_name, same label NetBox's own forms show."""
     if key in _CABLE_END_LABELS:
         return str(_CABLE_END_LABELS[key])
+    if key == ports.PORT_MAPPINGS and ports.has_mappings(model):
+        return str(ports.other_port_model(model)._meta.verbose_name_plural)
     field_name = key[:-3] if key.endswith('_id') else key
     try:
         field = model._meta.get_field(field_name)
     except FieldDoesNotExist:
         return key
+    if not hasattr(field, 'verbose_name'):  # seen from the other side: a group's users
+        return str(field.related_model._meta.verbose_name_plural)
     return str(field.verbose_name)
 
 

@@ -16,6 +16,7 @@ from .bulk import BatchCollector, collecting
 from .context import OWN_MESSAGES_ATTR, batch_scope
 from .discovery import is_gated_model
 from .exceptions import ChangeApprovalRequired
+from .titles import object_url
 
 BULK_VIEW_CLASSES = (BulkEditView, BulkDeleteView, BulkImportView, BulkRenameView)
 
@@ -330,7 +331,7 @@ class ChangeApprovalMiddleware:
         model = change_request.content_type.model_class()
         try:
             obj = model.objects.get(pk=change_request.object_id)
-            return redirect(obj.get_absolute_url())
+            return redirect(object_url(obj) or change_request.get_absolute_url())
         except model.DoesNotExist:
             return redirect(change_request.get_absolute_url())
 

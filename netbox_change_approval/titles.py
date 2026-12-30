@@ -66,6 +66,22 @@ def _recorded_role_id(change_request):
     return value if isinstance(value, int) else None
 
 
+def object_url(obj):
+    """The page of an object, or None. Component templates and some
+    assignments have no page of their own; theirs is the object they are on."""
+    if obj is None:
+        return None
+    try:
+        if hasattr(obj, 'get_absolute_url'):
+            return obj.get_absolute_url() or None
+    except Exception:
+        return None
+    for name in ('device_type', 'module_type'):
+        if getattr(obj, name, None) is not None:
+            return getattr(obj, name).get_absolute_url()
+    return None
+
+
 def title(change_request, role=None):
     parts = [str(_verb(change_request)), str(change_request.content_type.name).capitalize()]
     if role:

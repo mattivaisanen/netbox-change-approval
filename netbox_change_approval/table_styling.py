@@ -51,15 +51,10 @@ def _highlight_pending_rows(table):
         from . import components
 
         if components.enabled():
-            for field_name in components.PARENT_FIELDS:
-                try:
-                    field = model._meta.get_field(field_name)
-                except Exception:
-                    continue
-                if field.is_relation and field.many_to_one:
-                    parent_map = components.pending_parent_map(model, field_name)
-                    if parent_map:
-                        parent_maps.append((field.attname, parent_map))
+            for field in components.parent_fields(model):
+                parent_map = components.pending_parent_map(model, field.name)
+                if parent_map:
+                    parent_maps.append((field.attname, parent_map))
             if model._meta.label_lower == 'dcim.cable':
                 cable_map = components.pending_cable_map()
                 if cable_map:

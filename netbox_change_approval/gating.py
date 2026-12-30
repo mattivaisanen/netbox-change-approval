@@ -76,6 +76,15 @@ def stash_pending_create(instance, change_request, request):
     pending.setdefault(instance._meta.label_lower, []).append(change_request)
 
 
+def peek_pending_create(instance, request):
+    """What take_pending_create() would return, without taking it."""
+    change_request = getattr(instance, '_nbca_pending_create', None)
+    if change_request is not None:
+        return change_request
+    queue = (getattr(request, PENDING_CREATES_ATTR, None) or {}).get(instance._meta.label_lower)
+    return queue[0] if queue else None
+
+
 def take_pending_create(instance, request):
     """The request stash_pending_create() kept for this newly saved object, or None."""
     change_request = getattr(instance, '_nbca_pending_create', None)
@@ -166,7 +175,7 @@ def _gate(instance, action, request):
 
     # A component (interface, port, IP on its interface, ...) of a new
     # device/VM that is still pending belongs to that request (components.py).
-    from . import components
+    from . import components, holding
     handled, result = components.gate_component(instance, action, user, request)
     if handled:
         return result
@@ -194,6 +203,7 @@ def _gate(instance, action, request):
         diff = serialization.snapshot_delete(instance)
     else:  # CREATE: the requested state
         diff = serialization.snapshot_create(instance)
+        holding.record(instance, diff)
 
     change_request = ChangeRequest(
         content_type=content_type,
