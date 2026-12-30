@@ -32,6 +32,9 @@ class WidgetBatchRowTests(_Base):
         self.assertIn('3 objects', html)
         self.assertIn('aria-label="Pending"', html)
         self.assertIn('aria-label="Batch"', html)
+        # Pointing at an icon explains it.
+        self.assertIn('title="Pending: The request is waiting for approval."', html)
+        self.assertIn('title="Batch: These changes were made in one bulk action. Your decision', html)
         # The quick view lists every request in the batch.
         for change_request in self.requests:
             self.assertIn(change_request.get_absolute_url(), html)

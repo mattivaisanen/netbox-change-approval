@@ -110,18 +110,38 @@
     var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // Widget rows by quick view id, with the text that counts as "changed":
-    // title, badges and who or comment. The age column is left out, as it
+    // title, icons and who or comment. The age column is left out, as it
     // changes on its own.
     function widgetRows(el) {
       var rows = {};
       el.querySelectorAll('.nbca-toggle[data-bs-target]').forEach(function (toggle) {
         var row = toggle.closest('tr');
         var text = Array.prototype.slice.call(row.cells, 0, 2).map(function (cell) {
-          return cell.textContent.replace(/\s+/g, ' ').trim() + '|' + (cell.title || '');
+          var icons = Array.prototype.map.call(cell.querySelectorAll('[role="img"]'), function (icon) {
+            return icon.getAttribute('aria-label');
+          });
+          return cell.textContent.replace(/\s+/g, ' ').trim() + '|' + icons.join() + '|' + (cell.title || '');
         }).join('|');
         rows[toggle.getAttribute('data-bs-target')] = {row: row, text: text};
       });
       return rows;
+    }
+
+    // NetBox sets up tooltips on page load only, so a redrawn widget needs its
+    // own, and an open tooltip has to go before its icon does.
+    function removeTooltips(el) {
+      if (!window.Tooltip) return;
+      el.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (icon) {
+        var tooltip = window.Tooltip.getInstance(icon);
+        if (tooltip) tooltip.dispose();
+      });
+    }
+
+    function addTooltips(el) {
+      if (!window.Tooltip) return;
+      el.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (icon) {
+        window.Tooltip.getOrCreateInstance(icon, {container: 'body'});
+      });
     }
 
     /* Every change is animated: rows that left fade out first, then new rows
@@ -139,7 +159,9 @@
       function put() {
         if (!document.contains(root)) return;
         // Scripts in a contextual fragment run when inserted, as on page load.
+        removeTooltips(root);
         root.replaceWith(fragment);
+        addTooltips(fresh);
         if (hadRows !== hasRows) { fresh.classList.add('nbca-live-fade'); return; }
         Object.keys(after).forEach(function (id) {
           if (!before[id]) after[id].row.classList.add('nbca-live-new');
@@ -158,6 +180,7 @@
       var quick = row.nextElementSibling;
       if (quick && !quick.classList.contains('nbca-quick')) quick = null;
       var finish = done || function () { if (quick) quick.remove(); row.remove(); };
+      removeTooltips(row);
       if (reducedMotion) { finish(); return; }
       row.classList.add('nbca-live-gone');
       if (quick) quick.classList.add('nbca-live-gone');

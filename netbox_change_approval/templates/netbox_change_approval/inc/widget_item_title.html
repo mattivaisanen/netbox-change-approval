@@ -2,9 +2,20 @@
 {# Title of one dashboard widget row: a batch reads "Edit 3 objects", as in the Approval Inbox. #}
 {# Icons come first, in NetBox's badge size: the status, then whether the row is a batch. #}
 {% with cr=item.lead count=item.members|length %}
-<span class="badge text-bg-{{ cr.get_status_color }} me-1" role="img" title="{{ cr.get_status_display }}" aria-label="{{ cr.get_status_display }}"><i class="mdi {% if cr.status == 'returned' %}mdi-undo-variant{% elif cr.status == 'expired' %}mdi-timer-sand{% elif cr.status == 'rejected' %}mdi-close-thick{% else %}mdi-clock-outline{% endif %}"></i></span>
+{# What the status means, for the tooltip. #}
+{% if cr.status == 'returned' %}
+  {% if cr.decided_by_id == cr.submitted_by_id %}{% trans "You withdrew this request to edit it. Revise and resubmit it, or discard it." as meaning %}{% else %}{% trans "An approver asked for changes. Revise and resubmit the request, or discard it." as meaning %}{% endif %}
+{% elif cr.status == 'rejected' %}
+  {% trans "An approver rejected the request. The changes were not applied." as meaning %}
+{% elif cr.status == 'expired' %}
+  {% trans "The request was not decided in time. The changes were not applied." as meaning %}
+{% else %}
+  {% trans "The request is waiting for approval." as meaning %}
+{% endif %}
+<span class="badge text-bg-{{ cr.get_status_color }} me-1" role="img" data-bs-toggle="tooltip" title="{{ cr.get_status_display }}: {{ meaning }}" aria-label="{{ cr.get_status_display }}"><i class="mdi {% if cr.status == 'returned' %}mdi-undo-variant{% elif cr.status == 'expired' %}mdi-timer-sand{% elif cr.status == 'rejected' %}mdi-close-thick{% else %}mdi-clock-outline{% endif %}"></i></span>
 {% if count > 1 %}
-  <span class="badge text-bg-primary me-1" role="img" aria-label="{% trans 'Batch' %}" title="{% if cr.status == 'pending' %}{% trans 'Batch: these changes were made in one bulk action. Your decision applies to all of them.' %}{% else %}{% trans 'Batch: these changes were made in one bulk action.' %}{% endif %}"><i class="mdi mdi-layers-triple"></i></span>
+  {% if cr.status == 'pending' %}{% trans "These changes were made in one bulk action. Your decision applies to all of them." as meaning %}{% else %}{% trans "These changes were made in one bulk action." as meaning %}{% endif %}
+  <span class="badge text-bg-primary me-1" role="img" data-bs-toggle="tooltip" title="{% trans 'Batch' %}: {{ meaning }}" aria-label="{% trans 'Batch' %}"><i class="mdi mdi-layers-triple"></i></span>
   <a href="{{ cr.get_absolute_url }}">{% blocktrans with action=cr.get_action_display %}{{ action }} {{ count }} objects{% endblocktrans %}</a>
 {% else %}
   <a href="{{ cr.get_absolute_url }}" title="{{ cr.nbca_title }}">{{ cr.nbca_title|default:cr.object_repr }}</a>

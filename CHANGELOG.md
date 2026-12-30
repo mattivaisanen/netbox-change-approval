@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2 (2026-12-30)
+
+Changed:
+- Pointing at an icon in the Pending Approvals widget explains the status or
+  the batch, not only its name.
+
 ## 0.7.1 (2026-12-30)
 
 Changed:
