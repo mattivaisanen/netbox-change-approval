@@ -30,7 +30,7 @@ class WidgetBatchRowTests(_Base):
         self.assertEqual(html.count('title="Approve"'), 1)
         self.assertEqual(html.count('nbca-quick"'), 1)
         self.assertIn('3 objects', html)
-        self.assertIn('>batch<', html)
+        self.assertIn('aria-label="Batch"', html)
         # The quick view lists every request in the batch.
         for change_request in self.requests:
             self.assertIn(change_request.get_absolute_url(), html)
@@ -39,7 +39,7 @@ class WidgetBatchRowTests(_Base):
         for change_request in self.requests:
             ChangeRequest.objects.get(pk=change_request.pk).send_back(self.alice, 'Fix it')
         html = self._render(self.submitter)
-        self.assertEqual(html.count('>Sent back<'), 1)
+        self.assertEqual(html.count('aria-label="Sent back"'), 1)
         self.assertIn('3 objects', html)
         for change_request in self.requests:
             self.assertIn(self._url('revise', change_request), html)

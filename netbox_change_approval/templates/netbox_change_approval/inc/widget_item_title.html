@@ -1,9 +1,13 @@
 {% load i18n %}
 {# Title of one dashboard widget row: a batch reads "Edit 3 objects", as in the Approval Inbox. #}
+{# Icons come first, in NetBox's badge size: the status, then whether the row is a batch. #}
 {% with cr=item.lead count=item.members|length %}
+{% if cr.status != 'pending' %}
+  <span class="badge text-bg-{{ cr.get_status_color }} me-1" role="img" title="{{ cr.get_status_display }}" aria-label="{{ cr.get_status_display }}"><i class="mdi {% if cr.status == 'returned' %}mdi-undo-variant{% elif cr.status == 'expired' %}mdi-timer-sand{% else %}mdi-close-thick{% endif %}"></i></span>
+{% endif %}
 {% if count > 1 %}
+  <span class="badge text-bg-primary me-1" role="img" aria-label="{% trans 'Batch' %}" title="{% if cr.status == 'pending' %}{% trans 'Batch: these changes were made in one bulk action. Your decision applies to all of them.' %}{% else %}{% trans 'Batch: these changes were made in one bulk action.' %}{% endif %}"><i class="mdi mdi-layers-triple"></i></span>
   <a href="{{ cr.get_absolute_url }}">{% blocktrans with action=cr.get_action_display %}{{ action }} {{ count }} objects{% endblocktrans %}</a>
-  <span class="badge text-bg-primary ms-1" title="{% trans 'These changes were made in one bulk action. Your decision applies to all of them.' %}">{% trans "batch" %}</span>
 {% else %}
   <a href="{{ cr.get_absolute_url }}" title="{{ cr.nbca_title }}">{{ cr.nbca_title|default:cr.object_repr }}</a>
 {% endif %}

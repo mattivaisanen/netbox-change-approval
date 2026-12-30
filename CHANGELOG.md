@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1 (2026-12-30)
+
+Changed:
+- The Pending Approvals widget shows Batch, Rejected, Sent back and Expired
+  as small icons before the title instead of text after it. Point at an icon
+  to see its name.
+
 ## 0.7.0 (2026-12-22)
 
 New:

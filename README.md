@@ -53,7 +53,7 @@ Install it into NetBox's Python environment:
 
 ```bash
 source /opt/netbox/venv/bin/activate
-pip install git+https://github.com/mattivaisanen/netbox-change-approval.git@v0.7.0
+pip install git+https://github.com/mattivaisanen/netbox-change-approval.git@v0.7.1
 ```
 
 Turn it on in `configuration.py`:
