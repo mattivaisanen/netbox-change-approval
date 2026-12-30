@@ -7,36 +7,52 @@
   .nbca-widget .nbca-quick table { margin-bottom: 0; }
   .nbca-widget .nbca-quick table td,
   .nbca-widget .nbca-quick table th { padding: .25rem .5rem; font-size: .8125rem; }
-  .nbca-widget { table-layout: fixed; width: 100%; }
-  .nbca-widget > tbody > tr:not(.nbca-quick) > td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* Buttons and text line up with the card header, not flush to the edge. */
-  .nbca-widget > tbody > tr > :first-child { padding-left: var(--tblr-card-cap-padding-x, 1rem); }
-  .nbca-widget > tbody > tr > :last-child { padding-right: var(--tblr-card-cap-padding-x, 1rem); }
-  /* Never clip the row buttons, even if the column is too narrow. */
-  .nbca-widget > tbody > tr:not(.nbca-quick) > td:last-child { overflow: visible; }
+  /* Margins, icon size and row height are those of NetBox's list widgets (list-group-item px-1 py-2). */
+  .nbca-widget > tbody > tr:not(.nbca-quick) > td { height: 2.3125rem; padding: .25rem .5rem; white-space: nowrap; }
+  .nbca-widget > tbody > tr > td:first-child { padding-left: .25rem; }
+  .nbca-widget > tbody > tr > td:last-child { padding-right: .25rem; }
+  /* The title and the comment share the width that the buttons and the time leave over.
+     max-width: 0 lets them (and an open quick view) be cut short instead of widening the table. */
+  .nbca-widget .nbca-title, .nbca-widget .nbca-who { max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .nbca-widget .nbca-title { width: 55%; }
+  .nbca-widget .nbca-who { width: 45%; }
+  .nbca-widget .nbca-quick > td { max-width: 0; }
+  /* A whole number of pixels, so that two icons in a row are drawn equally wide. */
+  .nbca-widget .nbca-title .badge { letter-spacing: 0; }
+  /* Medium width: the Revise button is only its icon. */
+  @container (max-width: 45rem) {
+    .nbca-widget .nbca-actions .nbca-label { display: none; }
+  }
+  /* Narrow widget or phone: the comment and the buttons go on a second line. */
+  .nbca-live-widget { container-type: inline-size; }
+  @container (max-width: 34rem) {
+    .nbca-widget, .nbca-widget > tbody { display: block; }
+    .nbca-widget > tbody > tr:not(.nbca-quick) { display: grid; grid-template-columns: minmax(0, 1fr) auto;
+                                                 align-items: center; border-bottom: var(--tblr-border-width) solid var(--tblr-border-color-translucent); }
+    .nbca-widget > tbody > tr:not(.nbca-quick) > td { height: auto; width: auto; max-width: none; border: 0; }
+    .nbca-widget .nbca-time { grid-area: 1 / 2; padding-right: .25rem !important; }
+    .nbca-widget .nbca-who { grid-area: 2 / 1; padding-left: .25rem !important; }
+    .nbca-widget .nbca-actions { grid-area: 2 / 2; }
+    .nbca-widget .nbca-quick.show, .nbca-widget .nbca-quick.collapsing, .nbca-widget .nbca-quick > td { display: block; max-width: none; }
+  }
 </style>
 {% include 'netbox_change_approval/inc/quick_toggle.html' %}
 <table class="table table-sm table-hover mb-0 align-middle nbca-widget">
-  {# Fixed widths: opening a quick view must not move the other columns. #}
-  {# The title gets 40%; the comment (or submitter) column takes the rest. #}
-  <colgroup><col style="width: 40%;"><col><col style="width: 7rem;"><col style="width: 11rem;"></colgroup>
   <tbody>
     {% for item in sent_back %}{% with cr=item.lead %}
     <tr>
-      <td>
-        {% include 'netbox_change_approval/inc/widget_item_title.html' %}
+      <td class="nbca-title">{% include 'netbox_change_approval/inc/widget_item_title.html' %}</td>
+      <td class="text-muted nbca-who" title="{{ cr.decided_by_label|default:_("An approver") }}{% if cr.decision_comment %}: {{ cr.decision_comment }}{% endif %}">
+        {% if cr.decided_by_id == cr.submitted_by_id %}{% trans "You withdrew this request to edit it" %}{% else %}{# The comment comes first, so that it is the last thing to be cut short. #}{% if cr.decision_comment %}<span class="text-body">&ldquo;{{ cr.decision_comment|truncatechars:200 }}&rdquo;</span> {% endif %}{{ cr.decided_by_label|default:_("An approver") }}{% endif %}
       </td>
-      <td class="small text-muted nbca-who" title="{{ cr.decision_comment }}">
-        {% if cr.decided_by_id == cr.submitted_by_id %}{% trans "You withdrew this request to edit it" %}{% else %}{{ cr.decided_by_label|default:_("An approver") }}{% if cr.decision_comment %}: &ldquo;{{ cr.decision_comment|truncatechars:80 }}&rdquo;{% endif %}{% endif %}
-      </td>
-      <td class="small text-muted text-nowrap" title="{{ cr.decided_at }}">{{ cr.decided_at|short_age }}</td>
-      <td class="text-end text-nowrap">
+      <td class="text-end text-muted nbca-time" title="{{ cr.decided_at }}">{{ cr.decided_at|short_age }}</td>
+      <td class="text-end nbca-actions">
         <button type="button" class="btn btn-sm btn-ghost-secondary nbca-toggle" data-bs-toggle="collapse"
                 data-bs-target="#nbca-wq-{{ cr.pk }}" aria-expanded="false" aria-controls="nbca-wq-{{ cr.pk }}"
                 title="{% trans 'Show details' %}"><i class="mdi mdi-chevron-down"></i></button>
         {% if item.members|length == 1 %}
         <a href="{% url 'plugins:netbox_change_approval:changerequest_revise' pk=cr.pk %}"
-           class="btn btn-sm btn-primary" title="{% trans "Revise and resubmit" %}"><i class="mdi mdi-pencil"></i> {% trans "Revise" %}</a>
+           class="btn btn-sm btn-primary" title="{% trans "Revise and resubmit" %}" aria-label="{% trans "Revise" %}"><i class="mdi mdi-pencil"></i><span class="nbca-label"> {% trans "Revise" %}</span></a>
         {% endif %}
         <a data-nbca-modal data-nbca-inplace href="{% url 'plugins:netbox_change_approval:changerequest_discard' pk=cr.pk %}?return_url=/"
            class="btn btn-sm btn-outline-danger" title="{% trans "Discard" %}" aria-label="{% trans "Discard" %}"><i class="mdi mdi-delete-outline"></i></a>
@@ -46,14 +62,12 @@
     {% endwith %}{% endfor %}
     {% for item in closed %}{% with cr=item.lead %}
     <tr>
-      <td>
-        {% include 'netbox_change_approval/inc/widget_item_title.html' %}
+      <td class="nbca-title">{% include 'netbox_change_approval/inc/widget_item_title.html' %}</td>
+      <td class="text-muted nbca-who" title="{% if cr.status != 'expired' %}{{ cr.decided_by_label|default:_("An approver") }}{% if cr.decision_comment %}: {% endif %}{% endif %}{{ cr.decision_comment }}">
+        {% if cr.status == 'expired' %}{% trans "Not decided in time" %}{% else %}{# The comment comes first, so that it is the last thing to be cut short. #}{% if cr.decision_comment %}<span class="text-body">&ldquo;{{ cr.decision_comment|truncatechars:200 }}&rdquo;</span> {% endif %}{{ cr.decided_by_label|default:_("An approver") }}{% endif %}
       </td>
-      <td class="small text-muted nbca-who" title="{{ cr.decision_comment }}">
-        {% if cr.status == 'expired' %}{% trans "Not decided in time" %}{% else %}{{ cr.decided_by_label|default:_("An approver") }}{% if cr.decision_comment %}: &ldquo;{{ cr.decision_comment|truncatechars:80 }}&rdquo;{% endif %}{% endif %}
-      </td>
-      <td class="small text-muted text-nowrap" title="{{ cr.decided_at }}">{{ cr.decided_at|short_age }}</td>
-      <td class="text-end text-nowrap">
+      <td class="text-end text-muted nbca-time" title="{{ cr.decided_at }}">{{ cr.decided_at|short_age }}</td>
+      <td class="text-end nbca-actions">
         <button type="button" class="btn btn-sm btn-ghost-secondary nbca-toggle" data-bs-toggle="collapse"
                 data-bs-target="#nbca-wq-{{ cr.pk }}" aria-expanded="false" aria-controls="nbca-wq-{{ cr.pk }}"
                 title="{% trans 'Show details' %}"><i class="mdi mdi-chevron-down"></i></button>
@@ -70,10 +84,10 @@
     {% endwith %}{% endfor %}
     {% for item, can_decide in change_requests %}{% with cr=item.lead %}
     <tr>
-      <td>{% include 'netbox_change_approval/inc/widget_item_title.html' %}</td>
-      <td class="small text-muted nbca-who">{% if cr.submitted_by_label %}{{ cr.submitted_by_label }}{% else %}{% trans "unknown user" %}{% endif %}</td>
-      <td class="small text-muted text-nowrap" title="{{ cr.submitted_at }}">{{ cr.submitted_at|short_age }}</td>
-      <td class="text-end text-nowrap">
+      <td class="nbca-title">{% include 'netbox_change_approval/inc/widget_item_title.html' %}</td>
+      <td class="text-muted nbca-who" title="{{ cr.submitted_by_label|default:_("unknown user") }}{% if cr.reason %}: {{ cr.reason }}{% endif %}">{% if cr.reason %}<span class="text-body">&ldquo;{{ cr.reason|truncatechars:200 }}&rdquo;</span> {% endif %}{% if cr.submitted_by_label %}{{ cr.submitted_by_label }}{% else %}{% trans "unknown user" %}{% endif %}</td>
+      <td class="text-end text-muted nbca-time" title="{{ cr.submitted_at }}">{{ cr.submitted_at|short_age }}</td>
+      <td class="text-end nbca-actions">
         <button type="button" class="btn btn-sm btn-ghost-secondary nbca-toggle" data-bs-toggle="collapse"
                 data-bs-target="#nbca-wq-{{ cr.pk }}" aria-expanded="false" aria-controls="nbca-wq-{{ cr.pk }}"
                 title="{% trans 'Show details' %}"><i class="mdi mdi-chevron-down"></i></button>
