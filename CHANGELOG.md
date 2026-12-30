@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.3 (2026-12-30)
+
+Changed:
+- The Pending Approvals widget has the same margins, icon size and row height
+  as NetBox's own list widgets, and the time is next to the buttons.
+- Comments in the widget are easier to read: they come before the name, in
+  the normal text color and size. Pending requests show their reason.
+
+Fixed:
+- In a narrow widget or on a phone, titles and comments are no longer hidden.
+
 ## 0.7.2 (2026-12-30)
 
 Changed:
