@@ -30,6 +30,7 @@ class WidgetBatchRowTests(_Base):
         self.assertEqual(html.count('title="Approve"'), 1)
         self.assertEqual(html.count('nbca-quick"'), 1)
         self.assertIn('3 objects', html)
+        self.assertIn('aria-label="Pending"', html)
         self.assertIn('aria-label="Batch"', html)
         # The quick view lists every request in the batch.
         for change_request in self.requests:
